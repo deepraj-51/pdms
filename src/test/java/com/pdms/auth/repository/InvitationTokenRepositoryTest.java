@@ -33,14 +33,14 @@ class InvitationTokenRepositoryTest {
         User user = newUser();
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         byte[] digest = new byte[32];
-        InvitationToken token = InvitationToken.create(user, digest, now.plusSeconds(60));
+        InvitationToken token = InvitationToken.create(user, digest, now, now.plusSeconds(60));
         digest[0] = 1;
         tokens.saveAndFlush(token);
         entityManager.clear();
 
         InvitationToken stored = tokens.findByTokenHash(new byte[32]).orElseThrow();
         assertEquals(user.getId(), stored.getUser().getId());
-        assertNotNull(stored.getCreatedAt());
+        assertEquals(now, stored.getCreatedAt());
         assertEquals(1, tokens.markUsedIfValid(stored.getId(), now));
         assertEquals(0, tokens.markUsedIfValid(stored.getId(), now));
         assertEquals(0, tokens.revokeOutstanding(user.getId(), now));
@@ -50,14 +50,15 @@ class InvitationTokenRepositoryTest {
     @Test
     void rejectsAtExpiryAndAllowsReplacementAfterRevocation() {
         User user = newUser();
-        Instant expiry = Instant.now().plusSeconds(60).truncatedTo(ChronoUnit.MICROS);
-        Long id = tokens.save(InvitationToken.create(user, new byte[32], expiry)).getId();
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        Instant expiry = now.plusSeconds(60);
+        Long id = tokens.save(InvitationToken.create(user, new byte[32], now, expiry)).getId();
 
         assertEquals(0, tokens.markUsedIfValid(id, expiry));
         assertEquals(1, tokens.revokeOutstanding(user.getId(), expiry));
         byte[] replacement = new byte[32];
         replacement[0] = 1;
-        Long next = tokens.saveAndFlush(InvitationToken.create(user, replacement, expiry.plusSeconds(60))).getId();
+        Long next = tokens.saveAndFlush(InvitationToken.create(user, replacement, expiry, expiry.plusSeconds(60))).getId();
         assertEquals(1, tokens.revokeOutstanding(user.getId(), expiry));
         assertEquals(0, tokens.markUsedIfValid(next, expiry.plusSeconds(1)));
     }

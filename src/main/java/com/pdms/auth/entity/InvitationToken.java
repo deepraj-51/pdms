@@ -21,7 +21,7 @@ public class InvitationToken {
     @Column(name = "token_hash", nullable = false, unique = true, updatable = false)
     private byte[] tokenHash;
 
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "expires_at", nullable = false, updatable = false)
@@ -37,7 +37,7 @@ public class InvitationToken {
         // Required by JPA
     }
 
-    public static InvitationToken create(User user, byte[] tokenHash, Instant expiresAt) {
+    public static InvitationToken create(User user, byte[] tokenHash, Instant createdAt, Instant expiresAt) {
         Objects.requireNonNull(tokenHash, "tokenHash");
         if (tokenHash.length != 32) {
             throw new IllegalArgumentException("Invitation digest must be 32 bytes");
@@ -46,6 +46,7 @@ public class InvitationToken {
         InvitationToken token = new InvitationToken();
         token.user = Objects.requireNonNull(user, "user");
         token.tokenHash = tokenHash.clone();
+        token.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         token.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt");
         return token;
     }

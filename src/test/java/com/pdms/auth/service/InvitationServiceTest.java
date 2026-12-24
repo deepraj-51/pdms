@@ -47,6 +47,8 @@ class InvitationServiceTest {
         var previous = tokens.findByTokenHash(first).orElseThrow();
         var current = tokens.findByTokenHash(second).orElseThrow();
         assertNotNull(previous.getRevokedAt());
+        assertFalse(previous.getRevokedAt().isBefore(previous.getCreatedAt()));
+        assertEquals(previous.getRevokedAt(), current.getCreatedAt());
         assertNull(previous.getUsedAt());
         assertNull(current.getRevokedAt());
         assertNull(current.getUsedAt());

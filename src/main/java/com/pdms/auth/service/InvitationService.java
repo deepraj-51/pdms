@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class InvitationService {
@@ -58,11 +59,12 @@ public class InvitationService {
             throw new ConflictException("User has already set a password");
         }
 
-        Instant now = Instant.now();
+        // Use one instant at PostgreSQL precision for revocation, issuance and expiry.
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         tokens.revokeOutstanding(userId, now);
         String rawToken = generator.generate();
         Instant expiresAt = now.plus(lifetime);
-        tokens.save(InvitationToken.create(user, generator.hash(rawToken), expiresAt));
+        tokens.save(InvitationToken.create(user, generator.hash(rawToken), now, expiresAt));
         return new IssuedInvitation(user.getEmail(), rawToken, expiresAt);
     }
 }
