@@ -1,5 +1,6 @@
 package com.pdms.student.service;
 
+import com.pdms.audit.service.AcademicAuditService;
 import com.pdms.branch.entity.Branch;
 import com.pdms.branch.repository.BranchRepository;
 import com.pdms.common.exception.BadRequestException;
@@ -29,7 +30,7 @@ class StudentServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final BranchRepository branches = mock(BranchRepository.class);
     private final StudentService service = new StudentService(
-            students, mock(CurrentUserService.class), users, branches);
+            students, mock(CurrentUserService.class), users, branches, mock(AcademicAuditService.class));
     private final CreateStudentRequest request = new CreateStudentRequest(
             4L, " Ab1 ", " Test Student ", " cse ", (short) 2027, new BigDecimal("8.65"), 0);
 

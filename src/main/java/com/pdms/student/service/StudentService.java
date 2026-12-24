@@ -1,6 +1,8 @@
 
 package com.pdms.student.service;
 
+import com.pdms.audit.dto.AcademicSnapshot;
+import com.pdms.audit.service.AcademicAuditService;
 import com.pdms.branch.entity.Branch;
 import com.pdms.branch.repository.BranchRepository;
 import com.pdms.common.dto.PageResponse;
@@ -11,6 +13,7 @@ import com.pdms.common.security.CurrentUserService;
 import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentResponse;
 import com.pdms.student.dto.StudentSearchRequest;
+import com.pdms.student.dto.UpdateStudentAcademicsRequest;
 import com.pdms.student.entity.Student;
 import com.pdms.student.repository.StudentRepository;
 import com.pdms.student.specification.StudentSpecification;
@@ -33,17 +36,20 @@ public class StudentService {
     private final CurrentUserService currentUserService;
     private final UserRepository userRepository;
     private final BranchRepository branchRepository;
+    private final AcademicAuditService academicAuditService;
 
     public StudentService(
             StudentRepository studentRepository,
             CurrentUserService currentUserService,
             UserRepository userRepository,
-            BranchRepository branchRepository) {
+            BranchRepository branchRepository,
+            AcademicAuditService academicAuditService) {
 
         this.studentRepository = studentRepository;
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
         this.branchRepository = branchRepository;
+        this.academicAuditService = academicAuditService;
     }
 
     @Transactional
@@ -66,15 +72,26 @@ public class StudentService {
             throw new ConflictException("A student with this roll number already exists");
         }
 
-        String branchCode = request.branchCode().trim().toUpperCase(Locale.ROOT);
-        Branch branch = branchRepository.findByCode(branchCode)
-                .orElseThrow(() -> new ResourceNotFoundException("Branch not found"));
+        Branch branch = findBranch(request.branchCode());
 
         Student student = Student.createUnverified(
                 user, rollNo, request.fullName(), branch,
                 request.batchYear(), request.cgpa(), request.backlogs()
         );
         return mapToResponse(studentRepository.save(student));
+    }
+
+    @Transactional
+    public StudentResponse updateAcademics(Long id, UpdateStudentAcademicsRequest request) {
+        Student student = studentRepository.findForUpdateById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found"));
+        Branch branch = findBranch(request.branchCode());
+        AcademicSnapshot previous = AcademicSnapshot.capture(student);
+
+        if (student.updateAcademics(branch, request.batchYear(), request.cgpa(), request.backlogs())) {
+            academicAuditService.recordUpdate(previous, student);
+        }
+        return mapToResponse(student);
     }
 
     @Transactional(readOnly = true)
@@ -111,6 +128,11 @@ public class StudentService {
                 );
 
         return mapToResponse(student);
+    }
+
+    private Branch findBranch(String code) {
+        return branchRepository.findByCode(code.trim().toUpperCase(Locale.ROOT))
+                .orElseThrow(() -> new ResourceNotFoundException("Branch not found"));
     }
 
     private StudentResponse mapToResponse(Student student) {
