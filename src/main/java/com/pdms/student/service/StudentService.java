@@ -91,6 +91,14 @@ public class StudentService {
     }
 
     @Transactional(readOnly = true)
+    public StudentResponse getStudentById(Long id) {
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found"));
+
+        return mapToResponse(student);
+    }
+
+    @Transactional(readOnly = true)
     public StudentResponse getMyProfile() {
 
         Long userId = currentUserService.getCurrentUserId();
