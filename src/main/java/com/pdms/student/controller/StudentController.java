@@ -1,10 +1,15 @@
 package com.pdms.student.controller;
 
+import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentResponse;
 import com.pdms.student.service.StudentService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,6 +21,15 @@ public class StudentController {
 
     public StudentController(StudentService studentService) {
         this.studentService = studentService;
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('TPO_ADMIN')")
+    public ResponseEntity<StudentResponse> createStudent(
+            @Valid @RequestBody CreateStudentRequest request) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(studentService.createStudent(request));
     }
 
     @GetMapping("/me")
