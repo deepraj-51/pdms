@@ -8,6 +8,20 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
   jpa:
     hibernate:
       ddl-auto: validate
@@ -22,6 +36,10 @@ spring:
     import: optional:file:.env[.properties]
 
 app:
+  invitation:
+    from: ${SMTP_FROM:}
+    setup-url: ${INVITATION_SETUP_URL:}
+
   jwt:
     secret: ${JWT_SECRET}
 
