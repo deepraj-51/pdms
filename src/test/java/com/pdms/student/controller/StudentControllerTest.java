@@ -60,6 +60,59 @@ class StudentControllerTest {
     }
 
     @Test
+    void adminReadsStudentByProfileId() throws Exception {
+        User target = users.save(User.createInvitedUser(email, Role.STUDENT));
+        entityManager.createNativeQuery("insert into branches (code, name) values (:code, 'Test Branch')")
+                .setParameter("code", code).executeUpdate();
+        long profileId = ((Number) entityManager.createNativeQuery("""
+                insert into students (user_id, roll_no, full_name, branch_id, batch_year, cgpa, backlogs)
+                select :account, :roll, 'Test Student', id, 2027, 8.75, 1 from branches where code = :code
+                returning id
+                """).setParameter("account", target.getId()).setParameter("roll", roll)
+                .setParameter("code", code).getSingleResult()).longValue();
+
+        mvc.perform(get(URL + "/{id}", profileId).with(user("admin").roles("TPO_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.is(profileId), Long.class))
+                .andExpect(jsonPath("$.rollNo").value(roll))
+                .andExpect(jsonPath("$.fullName").value("Test Student"))
+                .andExpect(jsonPath("$.branchCode").value(code))
+                .andExpect(jsonPath("$.branchName").value("Test Branch"))
+                .andExpect(jsonPath("$.batchYear").value(2027))
+                .andExpect(jsonPath("$.cgpa").value(8.75))
+                .andExpect(jsonPath("$.backlogs").value(1))
+                .andExpect(jsonPath("$.verified").value(false))
+                .andExpect(jsonPath("$.user").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.passwordHash").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void missingStudentReturnsProfileError() throws Exception {
+        mvc.perform(get(URL + "/0").with(user("admin").roles("TPO_ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Student profile not found"));
+    }
+
+    @Test
+    void anonymousCallerCannotReadStudentById() throws Exception {
+        mvc.perform(get(URL + "/1")).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = "TPO_ADMIN", mode = EnumSource.Mode.EXCLUDE)
+    void nonAdminsCannotReadStudentById(Role role) throws Exception {
+        mvc.perform(get(URL + "/1").with(user("caller").roles(role.name())))
+                .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "-1"})
+    void nonNumericPathsDoNotMatchProfileLookup(String path) throws Exception {
+        mvc.perform(get(URL + "/{id}", path).with(user("admin").roles("TPO_ADMIN")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void requiresAuthentication() throws Exception {
         mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(profile(1, "8")))
                 .andExpect(status().isUnauthorized());
