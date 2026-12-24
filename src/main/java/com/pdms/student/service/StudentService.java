@@ -3,17 +3,24 @@ package com.pdms.student.service;
 
 import com.pdms.branch.entity.Branch;
 import com.pdms.branch.repository.BranchRepository;
+import com.pdms.common.dto.PageResponse;
 import com.pdms.common.exception.BadRequestException;
 import com.pdms.common.exception.ConflictException;
 import com.pdms.common.exception.ResourceNotFoundException;
 import com.pdms.common.security.CurrentUserService;
 import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentResponse;
+import com.pdms.student.dto.StudentSearchRequest;
 import com.pdms.student.entity.Student;
 import com.pdms.student.repository.StudentRepository;
+import com.pdms.student.specification.StudentSpecification;
 import com.pdms.user.entity.Role;
 import com.pdms.user.entity.User;
 import com.pdms.user.repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,6 +75,19 @@ public class StudentService {
                 request.batchYear(), request.cgpa(), request.backlogs()
         );
         return mapToResponse(studentRepository.save(student));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<StudentResponse> getStudents(StudentSearchRequest request) {
+        Sort sort = Sort.by(Sort.Direction.fromString(request.direction()), request.sortBy());
+        if (!"id".equals(request.sortBy())) {
+            // Keep ties in a consistent order across page boundaries.
+            sort = sort.and(Sort.by("id"));
+        }
+
+        Pageable pageable = PageRequest.of(request.page(), request.size(), sort);
+        Page<Student> students = studentRepository.findAll(StudentSpecification.from(request), pageable);
+        return PageResponse.from(students.map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)
