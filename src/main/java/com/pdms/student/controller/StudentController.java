@@ -1,13 +1,16 @@
 package com.pdms.student.controller;
 
+import com.pdms.common.dto.PageResponse;
 import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentResponse;
+import com.pdms.student.dto.StudentSearchRequest;
 import com.pdms.student.service.StudentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,6 +33,14 @@ public class StudentController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(studentService.createStudent(request));
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('TPO_ADMIN')")
+    public ResponseEntity<PageResponse<StudentResponse>> getStudents(
+            @Valid @ModelAttribute StudentSearchRequest request) {
+
+        return ResponseEntity.ok(studentService.getStudents(request));
     }
 
     @GetMapping("/me")
