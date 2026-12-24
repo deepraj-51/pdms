@@ -95,6 +95,30 @@ public class Student {
         return student;
     }
 
+    /** Returns true only when academic data changed and verification was reset. */
+    public boolean updateAcademics(Branch branch, Short batchYear, BigDecimal cgpa, Integer backlogs) {
+        Objects.requireNonNull(branch, "branch");
+        Objects.requireNonNull(batchYear, "batchYear");
+        Objects.requireNonNull(cgpa, "cgpa");
+        Objects.requireNonNull(backlogs, "backlogs");
+
+        boolean sameBranch = this.branch == branch
+                || (branch.getId() != null && branch.getId().equals(this.branch.getId()));
+        if (sameBranch && this.batchYear.equals(batchYear)
+                && this.cgpa.compareTo(cgpa) == 0 && this.backlogs.equals(backlogs)) {
+            return false;
+        }
+
+        this.branch = branch;
+        this.batchYear = batchYear;
+        this.cgpa = cgpa;
+        this.backlogs = backlogs;
+        this.verified = false;
+        this.verifiedBy = null;
+        this.verifiedAt = null;
+        return true;
+    }
+
     public Long getId() {
         return id;
     }
