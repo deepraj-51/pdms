@@ -1,0 +1,20 @@
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: pdms-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: pdms
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - pdms_data:/var/lib/postgresql/data
+
+volumes:
+  pdms_data:

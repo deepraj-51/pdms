@@ -1,0 +1,16 @@
+
+package com.pdms.student.repository;
+
+import com.pdms.student.entity.Student;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface StudentRepository extends JpaRepository<Student, Long> {
+
+    Optional<Student> findByUser_Id(Long userId);
+
+    Optional<Student> findByRollNo(String rollNo);
+
+    boolean existsByRollNo(String rollNo);
+}
