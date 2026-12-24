@@ -12,5 +12,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     Optional<Student> findByRollNo(String rollNo);
 
+    boolean existsByUser_Id(Long userId);
+
     boolean existsByRollNo(String rollNo);
 }

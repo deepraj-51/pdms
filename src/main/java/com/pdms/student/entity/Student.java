@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "students")
@@ -72,6 +73,26 @@ public class Student {
 
     protected Student() {
         // Required by JPA
+    }
+
+    public static Student createUnverified(
+            User user,
+            String rollNo,
+            String fullName,
+            Branch branch,
+            Short batchYear,
+            BigDecimal cgpa,
+            Integer backlogs
+    ) {
+        Student student = new Student();
+        student.user = Objects.requireNonNull(user, "user");
+        student.rollNo = Objects.requireNonNull(rollNo, "rollNo").trim();
+        student.fullName = Objects.requireNonNull(fullName, "fullName").trim();
+        student.branch = Objects.requireNonNull(branch, "branch");
+        student.batchYear = Objects.requireNonNull(batchYear, "batchYear");
+        student.cgpa = Objects.requireNonNull(cgpa, "cgpa");
+        student.backlogs = Objects.requireNonNull(backlogs, "backlogs");
+        return student;
     }
 
     public Long getId() {

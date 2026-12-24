@@ -1,26 +1,73 @@
 
 package com.pdms.student.service;
 
+import com.pdms.branch.entity.Branch;
+import com.pdms.branch.repository.BranchRepository;
+import com.pdms.common.exception.BadRequestException;
+import com.pdms.common.exception.ConflictException;
 import com.pdms.common.exception.ResourceNotFoundException;
 import com.pdms.common.security.CurrentUserService;
+import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentResponse;
 import com.pdms.student.entity.Student;
 import com.pdms.student.repository.StudentRepository;
+import com.pdms.user.entity.Role;
+import com.pdms.user.entity.User;
+import com.pdms.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Locale;
 
 @Service
 public class StudentService {
 
     private final StudentRepository studentRepository;
     private final CurrentUserService currentUserService;
+    private final UserRepository userRepository;
+    private final BranchRepository branchRepository;
 
     public StudentService(
             StudentRepository studentRepository,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            UserRepository userRepository,
+            BranchRepository branchRepository) {
 
         this.studentRepository = studentRepository;
         this.currentUserService = currentUserService;
+        this.userRepository = userRepository;
+        this.branchRepository = branchRepository;
+    }
+
+    @Transactional
+    public StudentResponse createStudent(CreateStudentRequest request) {
+        User user = userRepository.findById(request.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (user.getRole() != Role.STUDENT) {
+            throw new BadRequestException("Selected user must have the STUDENT role");
+        }
+        if (!user.isActive()) {
+            throw new ConflictException("Cannot create a profile for an inactive user");
+        }
+        if (studentRepository.existsByUser_Id(request.userId())) {
+            throw new ConflictException("A student profile already exists for this user");
+        }
+
+        String rollNo = request.rollNo().trim();
+        if (studentRepository.existsByRollNo(rollNo)) {
+            throw new ConflictException("A student with this roll number already exists");
+        }
+
+        String branchCode = request.branchCode().trim().toUpperCase(Locale.ROOT);
+        Branch branch = branchRepository.findByCode(branchCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Branch not found"));
+
+        Student student = Student.createUnverified(
+                user, rollNo, request.fullName(), branch,
+                request.batchYear(), request.cgpa(), request.backlogs()
+        );
+        return mapToResponse(studentRepository.save(student));
     }
 
     @Transactional(readOnly = true)
