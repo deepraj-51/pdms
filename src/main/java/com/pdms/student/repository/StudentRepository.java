@@ -18,6 +18,10 @@ public interface StudentRepository extends JpaRepository<Student, Long>,
     @EntityGraph(attributePaths = "branch")
     Page<Student> findAll(Specification<Student> spec, Pageable pageable);
 
+    @Override
+    @EntityGraph(attributePaths = "branch")
+    Optional<Student> findById(Long id);
+
     Optional<Student> findByUser_Id(Long userId);
 
     Optional<Student> findByRollNo(String rollNo);
