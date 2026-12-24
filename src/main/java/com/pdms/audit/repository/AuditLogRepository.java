@@ -1,0 +1,20 @@
+package com.pdms.audit.repository;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class AuditLogRepository {
+    private final JdbcTemplate jdbc;
+
+    public AuditLogRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void insertAcademicChange(Long actorId, Long studentId, String details) {
+        jdbc.update("""
+                INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details)
+                VALUES (?, 'STUDENT_ACADEMICS_UPDATED', 'STUDENT', ?, CAST(? AS jsonb))
+                """, actorId, studentId, details);
+    }
+}
