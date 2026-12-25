@@ -18,6 +18,10 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(com.pdms.round.service.ResultCsv.InvalidRows.class)
+    public ProblemDetail handleInvalidResults(com.pdms.round.service.ResultCsv.InvalidRows ex) {
+        return ex.getBody();
+    }
 
     @ExceptionHandler(ApplicationEligibilityException.class)
     public ProblemDetail handleIneligible(ApplicationEligibilityException ex) {

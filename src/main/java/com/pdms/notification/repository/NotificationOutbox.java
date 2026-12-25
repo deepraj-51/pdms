@@ -31,6 +31,23 @@ public class NotificationOutbox {
                 "application-audit-" + eventId);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void enqueueRound(long roundId, long userId, long driveId, String type, String body) {
+        String subject = switch (type) {
+            case "ROUND_STARTED" -> "Selection round started";
+            case "ROUND_PASSED" -> "Round passed";
+            case "ROUND_FAILED" -> "Round not cleared";
+            case "ROUND_ABSENT" -> "Marked absent";
+            case "ROUND_SELECTED" -> "Final selection";
+            default -> throw new IllegalArgumentException("Unknown round event");
+        };
+        db.update("""
+                INSERT INTO notifications (user_id, drive_id, notification_type, subject, body, idempotency_key)
+                VALUES (?,?,?,?,?,?) ON CONFLICT (idempotency_key) DO NOTHING
+                """, userId, driveId, type, "PDMS - " + subject, subject + "\n" + body,
+                "round-" + roundId + "-" + userId + (type.equals("ROUND_STARTED") ? "-start" : "-result"));
+    }
+
     public record Delivery(long id, int attempt, String email, String subject, String body) {}
 
     // Each claim commits before SMTP. An expired lease can be reclaimed after a process crash.
@@ -38,20 +55,23 @@ public class NotificationOutbox {
     public Optional<Delivery> claim(int maxAttempts) {
         db.update("""
                 UPDATE notifications SET status='FAILED', locked_at=NULL, last_error='Delivery lease expired'
-                WHERE notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED')
+                WHERE notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED',
+                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED')
                   AND status='PROCESSING' AND locked_at < now() - interval '5 minutes' AND attempts >= ?
                 """, maxAttempts);
         return db.query("""
                 WITH candidate AS (
                     SELECT n.id, u.email FROM notifications n JOIN users u ON u.id=n.user_id
-                    WHERE n.notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED')
+                    WHERE n.notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED',
+                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED')
                       AND ((n.status='PENDING' AND n.available_at <= now())
                         OR (n.status='PROCESSING' AND n.locked_at < now() - interval '5 minutes'))
                       AND NOT EXISTS (
                           SELECT 1 FROM notifications earlier
                           WHERE earlier.user_id=n.user_id AND earlier.drive_id=n.drive_id AND earlier.id<n.id
                             AND earlier.status IN ('PENDING','PROCESSING')
-                            AND earlier.notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED')
+                            AND earlier.notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED',
+                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED')
                       )
                     ORDER BY n.available_at, n.id LIMIT 1 FOR UPDATE OF n SKIP LOCKED
                 )

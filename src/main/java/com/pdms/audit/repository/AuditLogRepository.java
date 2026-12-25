@@ -11,6 +11,13 @@ public class AuditLogRepository {
         this.jdbc = jdbc;
     }
 
+    public void roundChange(long actor, long round, String action, String details) {
+        jdbc.update("""
+                INSERT INTO audit_logs(user_id, action, entity_type, entity_id, details)
+                VALUES (?, ?, 'ROUND', ?, CAST(? AS jsonb))
+                """, actor, action, round, details);
+    }
+
     public void insertAcademicChange(Long actorId, Long studentId, String details) {
         jdbc.update("""
                 INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details)

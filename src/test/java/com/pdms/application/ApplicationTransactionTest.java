@@ -25,6 +25,9 @@ class ApplicationTransactionTest extends ApplicationFixture {
     @AfterEach
     void cleanup() {
         transactions.executeWithoutResult(tx -> {
+            db.update("DELETE FROM audit_logs WHERE entity_type='ROUND' AND entity_id IN (SELECT id FROM rounds WHERE drive_id=?)", drive);
+            db.update("DELETE FROM audit_logs WHERE entity_type='APPLICATION' AND entity_id IN (SELECT id FROM applications WHERE drive_id=?)", drive);
+            db.update("DELETE FROM rounds WHERE drive_id=?", drive);
             db.update("DELETE FROM audit_logs WHERE user_id=? AND entity_type='APPLICATION'", account.getId());
             db.update("DELETE FROM applications WHERE drive_id=?", drive);
             db.update("DELETE FROM drive_branches WHERE drive_id=?", drive);
@@ -61,6 +64,43 @@ class ApplicationTransactionTest extends ApplicationFixture {
         assertEquals(3, auditCount());
         verify(outbox, times(3)).enqueueApplication(anyLong(), eq(account.getId()), eq(drive),
                 anyString(), anyString(), anyString());
+    }
+
+    private String pendingPublication() {
+        db.update("UPDATE drives SET status='CLOSED' WHERE id=?", drive);
+        long app = db.queryForObject("INSERT INTO applications(student_id,drive_id) VALUES (?,?) RETURNING id",
+                Long.class, student, drive);
+        long id = db.queryForObject("""
+                INSERT INTO rounds(drive_id,name,seq_no,status,scheduled_at,started_at)
+                VALUES (?,'Interview',1,'IN_PROGRESS',now(),now()) RETURNING id
+                """, Long.class,drive);
+        db.update("INSERT INTO round_candidates(round_id,application_id,drive_id) VALUES (?,?,?)",id,app,drive);
+        db.update("""
+                INSERT INTO round_results(round_id,application_id,drive_id,result,updated_by_user_id)
+                VALUES (?,?,?,'PASSED',?)
+                """,id,app,drive,admin.getId());
+        return "/api/v1/rounds/"+id+"/publish";
+    }
+
+    @Test
+    void concurrentPublicationOnlySendsOneDecision() throws Exception {
+        String url = pendingPublication();
+        assertEquals(List.of(200,409), race(() -> mvc.perform(put(url).header(AUTH,adminToken))
+                .andReturn().getResponse().getStatus()));
+        verify(outbox).enqueueRound(anyLong(),eq(account.getId()),eq(drive),eq("ROUND_SELECTED"),anyString());
+        assertEquals("SELECTED",db.queryForObject("SELECT status FROM applications WHERE drive_id=?",String.class,drive));
+    }
+
+    @Test
+    void publicationRollsBackWhenQueueUnavailable() {
+        String url = pendingPublication();
+        doThrow(new IllegalStateException("queue unavailable")).when(outbox)
+                .enqueueRound(anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        assertThrows(jakarta.servlet.ServletException.class, () -> mvc.perform(put(url).header(AUTH,adminToken)));
+        verify(outbox).enqueueRound(anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        assertEquals("IN_PROGRESS",db.queryForObject("SELECT status FROM rounds WHERE drive_id=?",String.class,drive));
+        assertEquals("APPLIED",db.queryForObject("SELECT status FROM applications WHERE drive_id=?",String.class,drive));
+        assertEquals(0,db.queryForObject("SELECT count(*) FROM audit_logs WHERE user_id=?",Integer.class,admin.getId()));
     }
 
     private int auditCount() {

@@ -29,6 +29,17 @@ class NotificationWorkerTest extends ApplicationFixture {
         enqueue(1);
     }
 
+    @Test
+    void roundDeliveryFollowsApplicationAndDeduplicates() {
+        for (int i=0; i<2; i++) queue.enqueueRound(2,account.getId(),drive,"ROUND_STARTED","Interview");
+        queue.enqueueRound(2,account.getId(),drive,"ROUND_SELECTED","Interview");
+        assertTrue(worker.processNext());
+        assertTrue(worker.processNext());
+        assertTrue(worker.processNext());
+        assertFalse(worker.processNext());
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM notifications WHERE status='SENT'",Integer.class));
+    }
+
     private void enqueue(long id) {
         queue.enqueueApplication(id, account.getId(), drive, "APPLICATION_CREATED", "Lab", "Developer");
     }

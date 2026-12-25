@@ -10,6 +10,9 @@ import org.springframework.data.jpa.repository.*;
 import java.util.Optional;
 
 public interface DriveRepository extends JpaRepository<Drive, Long>, JpaSpecificationExecutor<Drive> {
+    @Query(value = "SELECT EXISTS(SELECT 1 FROM rounds WHERE drive_id=?1 AND status <> 'COMPLETED')", nativeQuery = true)
+    boolean hasUnfinishedRounds(Long driveId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Drive> findForUpdateById(Long id);
 

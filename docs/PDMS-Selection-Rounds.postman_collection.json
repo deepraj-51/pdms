@@ -1,0 +1,1633 @@
+{
+  "info": {
+    "name": "PDMS - Selection Round Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set local adminToken, studentToken (verified student with a controlled mailbox), recruiterToken without Bearer. Run once in order. Creates a fresh drive and application, then publishes two selection rounds. Five real emails may be sent. CSV uploads use inline multipart with the captured ID."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "recruiterToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Verified student",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Verified student\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.unset(\"appDrive\");",
+              "    pm.collectionVariables.unset(\"appId\");",
+              "    if (!data.verified) pm.execution.setNextRequest(null);",
+              "    pm.expect(data.verified).to.equal(true);",
+              "    pm.collectionVariables.set(\"appBatch\", data.batchYear);",
+              "    pm.collectionVariables.set(\"appBacklogs\", data.backlogs);",
+              "    pm.collectionVariables.set(\"appBranch\", data.branchCode);",
+              "    pm.collectionVariables.set(\"appDeadline\", new Date(Date.now()+86400000).toISOString());",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/recruiters/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter profile\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"appCompany\", data.companyId);",
+              "    pm.collectionVariables.set(\"appRecruiter\", data.id);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create test drive",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{appCompany}},\n  \"jobRole\": \"Selection lab {{$guid}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 9,\n  \"batchYear\": {{appBatch}},\n  \"minCgpa\": 0,\n  \"maxBacklogs\": {{appBacklogs}},\n  \"apply2nMinus1Rule\": false,\n  \"deadline\": \"{{appDeadline}}\",\n  \"branchCodes\": [\n    \"{{appBranch}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create test drive\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"appDrive\", data.id);",
+              "});",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Anonymous denied\", function () {",
+              "    pm.response.to.have.status(401);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 401) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unassigned recruiter denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Unassigned recruiter denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assign recruiter",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/recruiters",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recruiterIds\": [\n    {{appRecruiter}}\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Assign recruiter\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Open drive",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"OPEN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Open drive\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit and queue email",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Submit and queue email\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"appId\", data.id);",
+              "    pm.expect(data.status).to.equal(\"APPLIED\");",
+              "});",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student cannot manage rounds",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student cannot manage rounds\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create aptitude round",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"seqNo\": 1,\n  \"name\": \"Aptitude\",\n  \"scheduledAt\": \"{{appDeadline}}\",\n  \"venue\": \"Lab 1\",\n  \"instructions\": \"Bring student ID.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create aptitude round\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"firstRound\", data.id);",
+              "});",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create interview",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"seqNo\": 2,\n  \"name\": \"Interview\",\n  \"scheduledAt\": \"{{appDeadline}}\",\n  \"venue\": \"Lab 1\",\n  \"instructions\": \"Bring student ID.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create interview\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"lastRound\", data.id);",
+              "});",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate sequence denied",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"seqNo\": 2,\n  \"name\": \"Duplicate\",\n  \"scheduledAt\": \"{{appDeadline}}\",\n  \"venue\": \"Lab 1\",\n  \"instructions\": \"Bring student ID.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Duplicate sequence denied\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create temporary round",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"seqNo\": 3,\n  \"name\": \"Temporary\",\n  \"scheduledAt\": \"{{appDeadline}}\",\n  \"venue\": \"Lab 1\",\n  \"instructions\": \"Bring student ID.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create temporary round\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"tempRound\", data.id);",
+              "});",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove temporary round",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/rounds/{{tempRound}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Remove temporary round\", function () {",
+              "    pm.response.to.have.status(204);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edit interview",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"seqNo\": 2,\n  \"name\": \"Final interview\",\n  \"scheduledAt\": \"{{appDeadline}}\",\n  \"venue\": \"Lab 1\",\n  \"instructions\": \"Bring student ID.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Edit interview\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.name).to.equal(\"Final interview\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ordered plan",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Ordered plan\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.length).to.equal(2);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Round detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Round detail\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"SCHEDULED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cannot start with open applications",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/start",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Cannot start with open applications\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Close drive",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CLOSED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Close drive\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cannot skip aptitude",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/start",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Cannot skip aptitude\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start aptitude",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/start",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Start aptitude\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"IN_PROGRESS\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Round plan locked",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Round plan locked\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "View candidates",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/candidates",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"View candidates\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.length).to.equal(1);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check missing result",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/stats",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Check missing result\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.pending).to.equal(1);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Incomplete publication blocked",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/publish",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Incomplete publication blocked\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter draft",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/results/{{appId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"result\": \"FAILED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter draft\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.result).to.equal(\"FAILED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Draft hidden from student",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me/rounds/{{firstRound}}/result",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Draft hidden from student\", function () {",
+              "    pm.response.to.have.status(404);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 404) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter cannot publish",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/publish",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter cannot publish\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Correct draft",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/results/{{appId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"result\": \"PASSED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Correct draft\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.result).to.equal(\"PASSED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Review draft",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/results",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Review draft\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data[0].result).to.equal(\"PASSED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publish aptitude",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/publish",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Publish aptitude\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"COMPLETED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prevent duplicate publication",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{firstRound}}/publish",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Prevent duplicate publication\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student sees pass",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me/rounds/{{firstRound}}/result",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student sees pass\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.result).to.equal(\"PASSED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shortlisted",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me/applications/{{appId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Shortlisted\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"SHORTLISTED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start final round",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/start",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Start final round\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"IN_PROGRESS\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download template",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/results/template",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Download template\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.text()).to.include(\"applicationId,result\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject duplicate CSV rows",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/results/import",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "multipart/form-data; boundary=PdmsRoundBoundary"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "--PdmsRoundBoundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"results.csv\"\r\nContent-Type: text/csv\r\n\r\napplicationId,result\r\n{{appId}},FAILED\r\n{{appId}},PASSED\r\n--PdmsRoundBoundary--\r\n"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reject duplicate CSV rows\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.errors.length).to.be.above(0);",
+              "});",
+              "if (pm.response.code !== 400) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "No partial import",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/stats",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"No partial import\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.pending).to.equal(1);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Import actual application ID",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/results/import",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "multipart/form-data; boundary=PdmsRoundBoundary"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "--PdmsRoundBoundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"results.csv\"\r\nContent-Type: text/csv\r\n\r\napplicationId,result\r\n{{appId}},PASSED\r\n--PdmsRoundBoundary--\r\n"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Import actual application ID\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.changed).to.equal(1);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Export results",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/results/export",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Export results\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.text()).to.include(\",PASSED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publish final results",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/publish",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Publish final results\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"COMPLETED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Published edits locked",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/rounds/{{lastRound}}/results/{{appId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"result\": \"ABSENT\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Published edits locked\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student round history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me/applications/{{appId}}/rounds",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student round history\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.length).to.equal(2);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student selected",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me/applications/{{appId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student selected\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"SELECTED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete drive",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Complete drive\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"COMPLETED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

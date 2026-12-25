@@ -112,6 +112,9 @@ public class DriveService {
         if (drive.getStatus() == next) {
             return previous;
         }
+        if (next == DriveStatus.COMPLETED && drives.hasUnfinishedRounds(id)) {
+            throw new ConflictException("Publish all selection rounds before completing the drive");
+        }
         drive.transitionTo(next, Instant.now().truncatedTo(ChronoUnit.MICROS));
         return finish(drive, actor, "DRIVE_STATUS_CHANGED", previous);
     }
