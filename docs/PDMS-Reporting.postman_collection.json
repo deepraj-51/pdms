@@ -1,0 +1,994 @@
+{
+  "info": {
+    "name": "PDMS - Dashboard and Reporting",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set local adminToken, studentToken and recruiterToken without Bearer. Run in order. Uses the student's batch and branch. No recruitment records or emails are created. Six CSV downloads create audit records. Empty datasets are supported. Check totals with docs/PDMS-Reporting-verification.sql."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "recruiterToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Student dashboard and reporting scope",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student dashboard and reporting scope\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"reportYear\",data.profile.batchYear);",
+              "    pm.collectionVariables.set(\"reportBranch\",data.profile.branchCode);",
+              "    pm.expect(data.opportunities.eligibleDrives).to.be.at.most(data.opportunities.openDrives);",
+              "    pm.expect(data.placement.placed).to.equal(data.placement.highestAcceptedCtcLpa != null);",
+              "    pm.expect(data.upcomingDeadlines.length).to.be.at.most(5);",
+              "    pm.expect(data.applications.total).to.equal([\"applied\",\"shortlisted\",\"selected\",\"rejected\",\"withdrawn\"].reduce((sum,k)=>sum+data.applications[k],0));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assigned recruiter dashboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/recruiter",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Assigned recruiter dashboard\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.drives.length).to.equal(data.assignedDrives);",
+              "    pm.expect(data.drives.reduce((sum,d)=>sum+d.applicants,0)).to.equal(data.totalApplicants);",
+              "    pm.expect(data.offersAccepted).to.be.at.most(data.offersIssued);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "College totals",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/admin",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"College totals\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.students.total).to.equal(data.students.placed+data.students.unplaced);",
+              "    pm.expect(data.students.total).to.equal(data.students.verified+data.students.unverified);",
+              "    pm.expect(data.offers.total).to.equal(data.offers.pending+data.offers.expired+data.offers.accepted+data.offers.declined);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scoped totals",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/admin?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Scoped totals\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.students.total).to.equal(data.students.placed+data.students.unplaced);",
+              "    pm.expect(data.students.total).to.equal(data.students.verified+data.students.unverified);",
+              "    pm.expect(data.offers.total).to.equal(data.offers.pending+data.offers.expired+data.offers.accepted+data.offers.declined);",
+              "    [\"total\",\"placed\",\"unplaced\"].forEach(k=>pm.collectionVariables.set(\"report_\"+k,data.students[k]));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Branches match cohort",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/branches?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Branches match cohort\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.length).to.equal(1);",
+              "    pm.expect(data[0].placed).to.equal(Number(pm.collectionVariables.get(\"report_placed\")));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Company hiring",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/companies?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Company hiring\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    data.forEach(c=>pm.expect(c.uniqueStudentsRecruited).to.be.at.most(c.accepted));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "One package per placed student",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/packages?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"One package per placed student\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.distribution.length).to.equal(6);",
+              "    pm.expect(data.distribution.reduce((n,b)=>n+b.students,0)).to.equal(Number(pm.collectionVariables.get(\"report_placed\")));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Batch trends",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/trends?branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Batch trends\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    data.forEach(t=>pm.expect(t.students).to.equal(t.placed+t.unplaced));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Monthly events in Indian time",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/monthly?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Monthly events in Indian time\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    data.forEach(m=>pm.expect(m.month).to.match(/^\\d{4}-\\d{2}$/));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruitment funnel",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/funnel?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruitment funnel\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.participated).to.be.at.most(data.applications);",
+              "    pm.expect(data.accepted).to.be.at.most(data.offers);",
+              "    pm.expect(data.offerToAcceptance).to.be.within(0,100);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Drive performance",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/drives?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Drive performance\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    data.forEach(d=>pm.expect(d.participated).to.be.at.most(d.applications));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "placed students",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/placed?batchYear={{reportYear}}&branchCode={{reportBranch}}&page=0&size=5&sortBy=fullName&direction=asc",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"placed students\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalElements).to.equal(Number(pm.collectionVariables.get(\"report_placed\")));",
+              "    pm.expect(data.content.length).to.be.at.most(5);",
+              "    data.content.forEach(r=>pm.expect(r.ctcLpa != null).to.equal(true));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "unplaced students",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/unplaced?batchYear={{reportYear}}&branchCode={{reportBranch}}&page=0&size=5&sortBy=fullName&direction=asc",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"unplaced students\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalElements).to.equal(Number(pm.collectionVariables.get(\"report_unplaced\")));",
+              "    pm.expect(data.content.length).to.be.at.most(5);",
+              "    data.content.forEach(r=>pm.expect(r.ctcLpa != null).to.equal(false));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roll number or name search",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/unplaced?batchYear={{reportYear}}&branchCode={{reportBranch}}&search=ZZZMissing{{$guid}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Roll number or name search\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalElements).to.equal(0);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid batch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/admin?batchYear=1999",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reject invalid batch\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 400) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject oversized page",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/placed?size=101",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reject oversized page\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 400) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject unsupported sorting",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/unplaced?sortBy=credentials",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reject unsupported sorting\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 400) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/admin",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Anonymous denied\", function () {",
+              "    pm.response.to.have.status(401);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 401) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student denied admin dashboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/admin",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student denied admin dashboard\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin denied student dashboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Admin denied student dashboard\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter denied college analytics",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/companies",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter denied college analytics\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student denied CSV export",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/placed/export",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student denied CSV export\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter denied CSV export",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/unplaced/export",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter denied CSV export\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download placed",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/placed/export?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Download placed\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\");",
+              "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"placed.csv\");",
+              "    pm.expect(pm.response.text().split(\"\\n\")[0]).to.include(\",\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download unplaced",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/students/unplaced/export?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Download unplaced\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\");",
+              "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"unplaced.csv\");",
+              "    pm.expect(pm.response.text().split(\"\\n\")[0]).to.include(\",\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download drives",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/drives/export?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Download drives\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\");",
+              "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"drives.csv\");",
+              "    pm.expect(pm.response.text().split(\"\\n\")[0]).to.include(\",\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download companies",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/companies/export?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Download companies\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\");",
+              "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"companies.csv\");",
+              "    pm.expect(pm.response.text().split(\"\\n\")[0]).to.include(\",\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download branches",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/branches/export?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Download branches\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\");",
+              "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"branches.csv\");",
+              "    pm.expect(pm.response.text().split(\"\\n\")[0]).to.include(\",\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download packages",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/placements/packages/export?batchYear={{reportYear}}&branchCode={{reportBranch}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Download packages\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\");",
+              "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"packages.csv\");",
+              "    pm.expect(pm.response.text().split(\"\\n\")[0]).to.include(\",\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
