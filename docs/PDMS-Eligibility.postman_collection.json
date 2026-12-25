@@ -1,0 +1,778 @@
+{
+  "info": {
+    "name": "PDMS Eligibility Engine",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Development only. Run in order using adminToken and studentToken for a verified student. Setup creates two real drives on the first company, using the student's branch and grades. Both disable the 2n-1 rule for reproducible results. The final folder closes both drives and preserves history. No applications, offers, or student data are written."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Setup and draft privacy",
+      "item": [
+        {
+          "name": "Read verified student and prepare examples",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"elMatch\",\"elMismatch\",\"elCompany\",\"elStudent\",\"elRun\"].forEach(key => pm.collectionVariables.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Verified profile required\", () => pm.expect(s.verified).to.eql(true));",
+                  "if (pm.response.code !== 200 || !s.verified) { pm.execution.setNextRequest(null); } else {",
+                  "    const vars = { elStudent: s.id, elBatch: s.batchYear, elOtherBatch: s.batchYear === 2200 ? 2199 : s.batchYear + 1, elBranch: s.branchCode, elCgpa: s.cgpa, elBacklogs: s.backlogs, elRun: pm.variables.replaceIn(\"{{$guid}}\"), elDeadline: new Date(Date.now() + 14*86400000).toISOString() };",
+                  "    Object.entries(vars).forEach(([key,value]) => pm.collectionVariables.set(key, value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Select existing company",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/companies?page=0&size=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const first = pm.response.json().content?.[0];",
+                  "pm.test(\"At least one company exists\", () => pm.expect(first).to.exist);",
+                  "if (first) pm.collectionVariables.set(\"elCompany\",first.id); else pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Match draft",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/drives",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{elCompany}},\n  \"jobRole\": \"Match {{elRun}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 8.5,\n  \"batchYear\": {{elBatch}},\n  \"minCgpa\": {{elCgpa}},\n  \"maxBacklogs\": {{elBacklogs}},\n  \"apply2nMinus1Rule\": false,\n  \"deadline\": \"{{elDeadline}}\",\n  \"branchCodes\": [\n    \"{{elBranch}}\"\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"elMatch\", pm.response.json().id); else pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin sees draft reason",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/drives/{{elMatch}}/students/{{elStudent}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Eligibility decision\", () => pm.expect(data.eligible).to.eql(false));",
+                  "pm.test(\"Reason\", () => pm.expect(data.reasons.map(r => r.code)).to.include(\"DRIVE_NOT_OPEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot inspect draft",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives/{{elMatch}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OPEN elMatch",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/drives/{{elMatch}}/status",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OPEN\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status\", () => pm.expect(pm.response.json().status).to.eql(\"OPEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Mismatch draft",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/drives",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": {{elCompany}},\n  \"jobRole\": \"Mismatch {{elRun}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 8.5,\n  \"batchYear\": {{elOtherBatch}},\n  \"minCgpa\": {{elCgpa}},\n  \"maxBacklogs\": {{elBacklogs}},\n  \"apply2nMinus1Rule\": false,\n  \"deadline\": \"{{elDeadline}}\",\n  \"branchCodes\": [\n    \"{{elBranch}}\"\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"elMismatch\", pm.response.json().id); else pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OPEN elMismatch",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/drives/{{elMismatch}}/status",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OPEN\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status\", () => pm.expect(pm.response.json().status).to.eql(\"OPEN\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 Eligibility decisions and filtering",
+      "item": [
+        {
+          "name": "Student passes exact academic limits",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives/{{elMatch}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Eligibility decision\", () => pm.expect(data.eligible).to.eql(true));",
+                  "pm.test(\"No failures\", () => pm.expect(data.reasons).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin checks the same profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/drives/{{elMatch}}/students/{{elStudent}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Eligibility decision\", () => pm.expect(data.eligible).to.eql(true));",
+                  "pm.test(\"No failures\", () => pm.expect(data.reasons).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batch mismatch",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives/{{elMismatch}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Eligibility decision\", () => pm.expect(data.eligible).to.eql(false));",
+                  "pm.test(\"Reason\", () => pm.expect(data.reasons.map(r => r.code)).to.include(\"BATCH_MISMATCH\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search and sort first page",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives?search={{elRun}}&size=1&sortBy=jobRole&direction=asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Filtered total\", () => pm.expect(pm.response.json().totalElements).to.eql(2));",
+                  "pm.test(\"Two pages\", () => pm.expect(pm.response.json().totalPages).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter eligible=true",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives?search={{elRun}}&eligible=true&size=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Filtered total\", () => pm.expect(pm.response.json().totalElements).to.eql(1));",
+                  "pm.test(\"Correct decision\", () => pm.expect(pm.response.json().content[0].eligible).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter eligible=false",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives?search={{elRun}}&eligible=false&size=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Filtered total\", () => pm.expect(pm.response.json().totalElements).to.eql(1));",
+                  "pm.test(\"Correct decision\", () => pm.expect(pm.response.json().content[0].eligible).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid page size",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives?size=101",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown drive",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives/0/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 Authorization",
+      "item": [
+        {
+          "name": "No token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student denied admin check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/drives/{{elMatch}}/students/{{elStudent}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin denied student view",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives/{{elMatch}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 Close both sample drives",
+      "item": [
+        {
+          "name": "CLOSED elMatch",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/drives/{{elMatch}}/status",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status\", () => pm.expect(pm.response.json().status).to.eql(\"CLOSED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLOSED elMismatch",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/drives/{{elMismatch}}/status",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status\", () => pm.expect(pm.response.json().status).to.eql(\"CLOSED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Published drive now closed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives/{{elMatch}}/eligibility",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Eligibility decision\", () => pm.expect(data.eligible).to.eql(false));",
+                  "pm.test(\"Reason\", () => pm.expect(data.reasons.map(r => r.code)).to.include(\"DRIVE_NOT_OPEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No open samples remain",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/me/drives?search={{elRun}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Filtered total\", () => pm.expect(pm.response.json().totalElements).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
