@@ -1,0 +1,640 @@
+{
+  "info": {
+    "name": "PDMS Placement Drives",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run in order with a fresh adminToken. Each run creates two persistent test drives. Confirm company, recruiter profile and branch variables before running. No emails are sent. The final checks also use studentToken and recruiterToken."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "driveCompanyId",
+      "value": "96"
+    },
+    {
+      "key": "driveRecruiterId",
+      "value": "17"
+    },
+    {
+      "key": "driveBranch",
+      "value": "IT"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create draft",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{driveCompanyId}},\n  \"jobRole\": \"Graduate Engineer {{driveRun}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 8.5,\n  \"batchYear\": 2028,\n  \"minCgpa\": 7,\n  \"maxBacklogs\": 1,\n  \"apply2nMinus1Rule\": true,\n  \"deadline\": \"{{driveDeadline}}\",\n  \"branchCodes\": [\n    \"{{driveBranch}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"driveId\");",
+              "pm.collectionVariables.set(\"driveRun\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "pm.collectionVariables.set(\"driveDeadline\", new Date(Date.now() + 14*86400000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"driveId\", pm.response.json().id);",
+              "pm.test(\"status\", () => pm.expect(pm.response.json().status).to.eql(\"DRAFT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read drive",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{driveId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status\", () => pm.expect(pm.response.json().status).to.eql(\"DRAFT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edit eligibility in draft",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{driveCompanyId}},\n  \"jobRole\": \"Graduate Engineer {{driveRun}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 8.5,\n  \"batchYear\": 2028,\n  \"minCgpa\": 7.5,\n  \"maxBacklogs\": 1,\n  \"apply2nMinus1Rule\": true,\n  \"deadline\": \"{{driveDeadline}}\",\n  \"branchCodes\": [\n    \"{{driveBranch}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"minCgpa\", () => pm.expect(pm.response.json().minCgpa).to.eql(7.5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assign recruiter profile",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/recruiters",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recruiterIds\": [\n    {{driveRecruiterId}}\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Assigned\", () => pm.expect(pm.response.json().recruiterIds).to.eql([Number(pm.variables.get(\"driveRecruiterId\"))]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clear assignments",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/recruiters",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recruiterIds\": []\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"recruiterIds\", () => pm.expect(pm.response.json().recruiterIds).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reassign recruiter",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/recruiters",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recruiterIds\": [\n    {{driveRecruiterId}}\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject duplicate recruiter",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/recruiters",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recruiterIds\": [\n    {{driveRecruiterId}},\n    {{driveRecruiterId}}\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject internship with CTC",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{driveCompanyId}},\n  \"jobRole\": \"Graduate Engineer {{driveRun}}\",\n  \"driveType\": \"INTERNSHIP\",\n  \"ctcLpa\": 8.5,\n  \"batchYear\": 2028,\n  \"minCgpa\": 7,\n  \"maxBacklogs\": 1,\n  \"apply2nMinus1Rule\": true,\n  \"deadline\": \"{{driveDeadline}}\",\n  \"branchCodes\": [\n    \"{{driveBranch}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject elapsed deadline",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{driveCompanyId}},\n  \"jobRole\": \"Graduate Engineer {{driveRun}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 8.5,\n  \"batchYear\": 2028,\n  \"minCgpa\": 7,\n  \"maxBacklogs\": 1,\n  \"apply2nMinus1Rule\": true,\n  \"deadline\": \"2000-01-01T00:00:00Z\",\n  \"branchCodes\": [\n    \"{{driveBranch}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject skipped stage",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publish",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"OPEN\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status\", () => pm.expect(pm.response.json().status).to.eql(\"OPEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat publish",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"OPEN\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status\", () => pm.expect(pm.response.json().status).to.eql(\"OPEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search and filter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives?companyId={{driveCompanyId}}&status=OPEN&search={{driveRun}}&branchCode={{driveBranch}}&sortBy=deadline&direction=asc&page=0&size=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"totalElements\", () => pm.expect(pm.response.json().totalElements).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject edits after publication",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{driveCompanyId}},\n  \"jobRole\": \"Graduate Engineer {{driveRun}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 8.5,\n  \"batchYear\": 2028,\n  \"minCgpa\": 7,\n  \"maxBacklogs\": 1,\n  \"apply2nMinus1Rule\": true,\n  \"deadline\": \"{{driveDeadline}}\",\n  \"branchCodes\": [\n    \"{{driveBranch}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Close applications",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CLOSED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status\", () => pm.expect(pm.response.json().status).to.eql(\"CLOSED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete drive",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{driveId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status\", () => pm.expect(pm.response.json().status).to.eql(\"COMPLETED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create internship for cancellation",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{driveCompanyId}},\n  \"jobRole\": \"Intern {{driveRun}}\",\n  \"driveType\": \"INTERNSHIP\",\n  \"ctcLpa\": null,\n  \"batchYear\": 2028,\n  \"minCgpa\": 7,\n  \"maxBacklogs\": 1,\n  \"apply2nMinus1Rule\": false,\n  \"deadline\": \"{{driveDeadline}}\",\n  \"branchCodes\": [\n    \"{{driveBranch}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"cancelDriveId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel draft",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{cancelDriveId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CANCELLED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status\", () => pm.expect(pm.response.json().status).to.eql(\"CANCELLED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing drive",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "No authentication",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

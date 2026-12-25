@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface RecruiterRepository extends JpaRepository<RecruiterProfile, Long>,
         JpaSpecificationExecutor<RecruiterProfile> {
@@ -22,6 +23,10 @@ public interface RecruiterRepository extends JpaRepository<RecruiterProfile, Lon
     Optional<RecruiterProfile> findByUser_Id(Long userId);
 
     boolean existsByUser_Id(Long userId);
+
+    @Override
+    @EntityGraph(attributePaths = {"user", "company"})
+    List<RecruiterProfile> findAllById(Iterable<Long> ids);
 
     @Query(value = "SELECT EXISTS (SELECT 1 FROM drive_recruiters WHERE recruiter_id = :id)", nativeQuery = true)
     boolean hasDriveAssignments(@Param("id") Long id);

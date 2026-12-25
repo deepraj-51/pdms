@@ -24,4 +24,11 @@ public class AuditLogRepository {
                 VALUES (?, 'STUDENT_VERIFIED', 'STUDENT', ?, CAST(? AS jsonb))
                 """, verifierId, studentId, details);
     }
+
+    public void insertDriveChange(Long actorId, Long driveId, String action, String details) {
+        jdbc.update("""
+                INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details)
+                VALUES (?, ?, 'DRIVE', ?, CAST(? AS jsonb))
+                """, actorId, action, driveId, details);
+    }
 }
