@@ -11,6 +11,13 @@ public class AuditLogRepository {
         this.jdbc = jdbc;
     }
 
+    public long offerChange(Long actor, long offer, String action, String details) {
+        return jdbc.queryForObject("""
+                INSERT INTO audit_logs(user_id, action, entity_type, entity_id, details)
+                VALUES (?, ?, 'OFFER', ?, CAST(? AS jsonb)) RETURNING id
+                """, Long.class, actor, action, offer, details);
+    }
+
     public void roundChange(long actor, long round, String action, String details) {
         jdbc.update("""
                 INSERT INTO audit_logs(user_id, action, entity_type, entity_id, details)

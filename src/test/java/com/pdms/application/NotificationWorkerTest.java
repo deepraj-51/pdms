@@ -40,6 +40,18 @@ class NotificationWorkerTest extends ApplicationFixture {
         assertEquals(3,db.queryForObject("SELECT count(*) FROM notifications WHERE status='SENT'",Integer.class));
     }
 
+    @Test
+    void offerDecisionSentOncePerRecipient() {
+        for (long recipient : new long[]{account.getId(),admin.getId(),admin.getId()})
+            queue.enqueueOffer(1,recipient,drive,"OFFER_ACCEPTED","Test");
+        while (worker.processNext()) {
+            // Drain the temporary queue including the original application email.
+        }
+        assertEquals(2,db.queryForObject("""
+                SELECT count(*) FROM notifications WHERE notification_type='OFFER_ACCEPTED' AND status='SENT'
+                """,Integer.class));
+    }
+
     private void enqueue(long id) {
         queue.enqueueApplication(id, account.getId(), drive, "APPLICATION_CREATED", "Lab", "Developer");
     }

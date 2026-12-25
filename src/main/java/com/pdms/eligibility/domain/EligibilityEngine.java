@@ -11,6 +11,10 @@ import static com.pdms.eligibility.domain.EligibilityReason.Code.*;
 public final class EligibilityEngine {
     private EligibilityEngine() {}
 
+    public static BigDecimal threshold(BigDecimal highestOffer) {
+        return highestOffer.multiply(BigDecimal.valueOf(2)).subtract(BigDecimal.ONE);
+    }
+
     public static EligibilityResult evaluate(EligibilityContext context) {
         var student = context.student();
         var drive = context.drive();
@@ -41,7 +45,7 @@ public final class EligibilityEngine {
         }
         if (drive.apply2nMinus1Rule() && drive.driveType() != DriveType.INTERNSHIP
                 && student.highestOfferLpa() != null) {
-            var threshold = student.highestOfferLpa().multiply(BigDecimal.valueOf(2)).subtract(BigDecimal.ONE);
+            var threshold = threshold(student.highestOfferLpa());
             if (drive.ctcLpa().compareTo(threshold) <= 0) {
                 reasons.add(new EligibilityReason(PLACEMENT_POLICY_FAILED,
                         "The new package must exceed " + threshold.toPlainString() + " LPA under the 2n-1 rule."));

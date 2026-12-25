@@ -93,8 +93,13 @@ class EligibilityControllerTest {
                 INSERT INTO applications(student_id,drive_id,status) VALUES (?,?,'SELECTED') RETURNING id
                 """, Long.class, student, previous);
         db.update("""
-                INSERT INTO offers(application_id,offer_type,ctc_lpa,status,created_by_user_id) VALUES (?,?,?,?,?)
-                """, application, type, ctc, status, admin.getId());
+                INSERT INTO offers(application_id,offer_type,ctc_lpa,status,created_by_user_id,offered_at,
+                                   response_deadline,responded_at,expired_at)
+                VALUES (?,?,?,?,?,now()-interval '2 days',
+                        CASE WHEN ? THEN now()-interval '1 day' ELSE now()+interval '1 day' END,
+                        CASE WHEN ? THEN now() END, CASE WHEN ? THEN now() END)
+                """, application, type, ctc, status, admin.getId(), status.equals("EXPIRED"),
+                status.equals("ACCEPTED") || status.equals("DECLINED"), status.equals("EXPIRED"));
     }
 
     private MockHttpServletRequestBuilder mine(long id) {
@@ -149,7 +154,7 @@ class EligibilityControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"OFFERED", "ACCEPTED", "DECLINED"})
+    @ValueSource(strings = {"OFFERED", "ACCEPTED", "DECLINED", "EXPIRED"})
     void allOfferStatusesCountAndTheDriveCanDisableThePolicy(String status) throws Exception {
         offer("FULL_TIME", status, new BigDecimal("4.00"));
         long id = drive("Engineer", "OPEN", "7.00");

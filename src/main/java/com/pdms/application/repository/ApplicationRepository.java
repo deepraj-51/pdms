@@ -10,6 +10,14 @@ import org.springframework.data.jpa.repository.*;
 import java.util.Optional;
 
 public interface ApplicationRepository extends JpaRepository<Application, Long>, JpaSpecificationExecutor<Application> {
+    interface Target {
+        Long getStudentId();
+        Long getDriveId();
+    }
+
+    @Query("select a.student.id as studentId, a.drive.id as driveId from Application a where a.id=?1")
+    Optional<Target> findTarget(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Application> findForUpdateByStudent_IdAndDrive_Id(Long studentId, Long driveId);
 

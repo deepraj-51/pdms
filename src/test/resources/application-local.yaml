@@ -1,3 +1,5 @@
 app:
+  offer-expiration:
+    enabled: false
   notifications:
     enabled: false

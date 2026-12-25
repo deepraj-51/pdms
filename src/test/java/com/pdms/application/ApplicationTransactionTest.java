@@ -25,6 +25,11 @@ class ApplicationTransactionTest extends ApplicationFixture {
     @AfterEach
     void cleanup() {
         transactions.executeWithoutResult(tx -> {
+            db.update("""
+                    DELETE FROM audit_logs WHERE entity_type='OFFER' AND entity_id IN
+                    (SELECT o.id FROM offers o JOIN applications a ON o.application_id=a.id WHERE a.drive_id=?)
+                    """,drive);
+            db.update("DELETE FROM offers WHERE application_id IN (SELECT id FROM applications WHERE drive_id=?)",drive);
             db.update("DELETE FROM audit_logs WHERE entity_type='ROUND' AND entity_id IN (SELECT id FROM rounds WHERE drive_id=?)", drive);
             db.update("DELETE FROM audit_logs WHERE entity_type='APPLICATION' AND entity_id IN (SELECT id FROM applications WHERE drive_id=?)", drive);
             db.update("DELETE FROM rounds WHERE drive_id=?", drive);
@@ -64,6 +69,82 @@ class ApplicationTransactionTest extends ApplicationFixture {
         assertEquals(3, auditCount());
         verify(outbox, times(3)).enqueueApplication(anyLong(), eq(account.getId()), eq(drive),
                 anyString(), anyString(), anyString());
+    }
+
+    private String selectedApplication() {
+        db.update("UPDATE drives SET status='CLOSED' WHERE id=?", drive);
+        long app = db.queryForObject("INSERT INTO applications(student_id,drive_id,status) VALUES (?,?,'SELECTED') RETURNING id",
+                Long.class,student,drive);
+        return APP+app+"/offer";
+    }
+
+    private int issue(String url) throws Exception {
+        String payload = "{\"ctcLpa\":10,\"responseDeadline\":\""+java.time.Instant.now().plusSeconds(3600)+"\"}";
+        return mvc.perform(post(url).header(AUTH,adminToken).contentType("application/json").content(payload))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void racingOfferCreationAndOppositeDecisionsHaveOneWinnerEach() throws Exception {
+        String url = selectedApplication();
+        assertEquals(List.of(201,409),race(() -> issue(url)));
+        long id = db.queryForObject("""
+                SELECT o.id FROM offers o JOIN applications a ON a.id=o.application_id WHERE a.drive_id=?
+                """,Long.class,drive);
+        var first = new java.util.concurrent.atomic.AtomicBoolean(true);
+        assertEquals(List.of(200,409),race(() -> {
+            String action = first.getAndSet(false) ? "accept" : "decline";
+            return mvc.perform(put("/api/v1/students/me/offers/"+id+"/"+action).header(AUTH,studentToken))
+                    .andReturn().getResponse().getStatus();
+        }));
+        assertEquals(2,db.queryForObject("SELECT count(*) FROM audit_logs WHERE entity_type='OFFER' AND entity_id=?",
+                Integer.class,id));
+        verify(outbox,times(3)).enqueueOffer(anyLong(),anyLong(),eq(drive),anyString(),anyString());
+    }
+
+    @Test
+    void failedOfferNotificationRollsBackOfferAndAudit() {
+        String url = selectedApplication();
+        doThrow(new IllegalStateException("offline")).when(outbox)
+                .enqueueOffer(anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        assertThrows(jakarta.servlet.ServletException.class, () -> issue(url));
+        verify(outbox).enqueueOffer(anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        assertEquals(0,db.queryForObject("""
+                SELECT count(*) FROM offers o JOIN applications a ON a.id=o.application_id WHERE a.drive_id=?
+                """,Integer.class,drive));
+        assertEquals(0,db.queryForObject("SELECT count(*) FROM audit_logs WHERE user_id=?",Integer.class,admin.getId()));
+    }
+
+    @Test
+    void applicationWaitsForCommittedOfferBeforeEvaluatingPolicy() throws Exception {
+        String url = selectedApplication();
+        long next = drive("Next","OPEN","19");
+        var pending = new CountDownLatch(1);
+        var commit = new CountDownLatch(1);
+        doAnswer(call -> {
+            pending.countDown();
+            assertTrue(commit.await(10, TimeUnit.SECONDS));
+            return null;
+        }).when(outbox).enqueueOffer(anyLong(),anyLong(),eq(drive),eq("OFFER_CREATED"),anyString());
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var issuing = pool.submit(() -> issue(url));
+            assertTrue(pending.await(10, TimeUnit.SECONDS));
+            var applying = pool.submit(() -> mvc.perform(post("/api/v1/drives/"+next+"/applications")
+                    .header(AUTH,studentToken)).andReturn().getResponse());
+            try {
+                assertThrows(TimeoutException.class, () -> applying.get(250,TimeUnit.MILLISECONDS));
+            } finally {
+                commit.countDown();
+            }
+            assertEquals(201,issuing.get(10,TimeUnit.SECONDS));
+            var response = applying.get(10,TimeUnit.SECONDS);
+            assertEquals(409,response.getStatus());
+            assertTrue(response.getContentAsString().contains("PLACEMENT_POLICY_FAILED"));
+        } finally {
+            db.update("DELETE FROM applications WHERE drive_id=?",next);
+            db.update("DELETE FROM drive_branches WHERE drive_id=?",next);
+            db.update("DELETE FROM drives WHERE id=?",next);
+        }
     }
 
     private String pendingPublication() {

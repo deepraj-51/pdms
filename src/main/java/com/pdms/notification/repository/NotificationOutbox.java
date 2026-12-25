@@ -48,6 +48,23 @@ public class NotificationOutbox {
                 "round-" + roundId + "-" + userId + (type.equals("ROUND_STARTED") ? "-start" : "-result"));
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void enqueueOffer(long event, long user, long drive, String type, String message) {
+        String subject = switch (type) {
+            case "OFFER_CREATED" -> "New placement offer";
+            case "OFFER_ACCEPTED" -> "Offer accepted";
+            case "OFFER_DECLINED" -> "Offer declined";
+            case "OFFER_EXPIRED" -> "Offer expired";
+            case "OFFER_DEADLINE_EXTENDED" -> "Offer deadline extended";
+            default -> throw new IllegalArgumentException("Unknown offer event");
+        };
+        db.update("""
+                INSERT INTO notifications(user_id,drive_id,notification_type,subject,body,idempotency_key)
+                VALUES (?,?,?,?,?,?) ON CONFLICT (idempotency_key) DO NOTHING
+                """, user, drive, type, "PDMS - " + subject, subject + "\n" + message,
+                "offer-audit-" + event + "-" + user);
+    }
+
     public record Delivery(long id, int attempt, String email, String subject, String body) {}
 
     // Each claim commits before SMTP. An expired lease can be reclaimed after a process crash.
@@ -56,14 +73,16 @@ public class NotificationOutbox {
         db.update("""
                 UPDATE notifications SET status='FAILED', locked_at=NULL, last_error='Delivery lease expired'
                 WHERE notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED',
-                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED')
+                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED',
+                            'OFFER_CREATED','OFFER_ACCEPTED','OFFER_DECLINED','OFFER_EXPIRED','OFFER_DEADLINE_EXTENDED')
                   AND status='PROCESSING' AND locked_at < now() - interval '5 minutes' AND attempts >= ?
                 """, maxAttempts);
         return db.query("""
                 WITH candidate AS (
                     SELECT n.id, u.email FROM notifications n JOIN users u ON u.id=n.user_id
                     WHERE n.notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED',
-                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED')
+                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED',
+                            'OFFER_CREATED','OFFER_ACCEPTED','OFFER_DECLINED','OFFER_EXPIRED','OFFER_DEADLINE_EXTENDED')
                       AND ((n.status='PENDING' AND n.available_at <= now())
                         OR (n.status='PROCESSING' AND n.locked_at < now() - interval '5 minutes'))
                       AND NOT EXISTS (
@@ -71,7 +90,8 @@ public class NotificationOutbox {
                           WHERE earlier.user_id=n.user_id AND earlier.drive_id=n.drive_id AND earlier.id<n.id
                             AND earlier.status IN ('PENDING','PROCESSING')
                             AND earlier.notification_type IN ('APPLICATION_CREATED','APPLICATION_WITHDRAWN','APPLICATION_REACTIVATED',
-                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED')
+                            'ROUND_STARTED','ROUND_PASSED','ROUND_FAILED','ROUND_ABSENT','ROUND_SELECTED',
+                            'OFFER_CREATED','OFFER_ACCEPTED','OFFER_DECLINED','OFFER_EXPIRED','OFFER_DEADLINE_EXTENDED')
                       )
                     ORDER BY n.available_at, n.id LIMIT 1 FOR UPDATE OF n SKIP LOCKED
                 )
