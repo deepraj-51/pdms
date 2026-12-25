@@ -17,6 +17,7 @@ import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -86,6 +87,33 @@ class AcademicAuditServiceTest {
         TestTransaction.end();
         assertEquals(0, logCount(id));
         assertFalse(students.existsById(id));
+    }
+
+    @Test
+    void logsNewVerifierAndExactTimeOnlyOnceAfterAcademicReset() {
+        User original = account(Role.TPO_ADMIN);
+        User verifier = account(Role.TPO_ADMIN);
+        Student student = verifiedStudent(original.getId());
+        student.updateAcademics(student.getBranch(), (short) 2027, new BigDecimal("9.15"), 0);
+        var previous = AcademicSnapshot.capture(student);
+        Instant time = Instant.parse("2026-01-15T09:30:00Z");
+
+        assertTrue(student.verify(verifier, time));
+        audit.recordVerification(previous, student);
+        var verified = AcademicSnapshot.capture(student);
+        assertFalse(student.verify(original, time.plusSeconds(60)));
+        audit.recordVerification(verified, student);
+        entityManager.flush();
+
+        assertEquals(1, logCount(student.getId()));
+        assertTrue(db.queryForObject("""
+                SELECT a.user_id = ? AND a.action = 'STUDENT_VERIFIED'
+                    AND (a.details ->> 'verifiedByUserId')::bigint = s.verified_by_user_id
+                    AND (a.details ->> 'verifiedAt')::timestamptz = s.verified_at
+                    AND s.verified_at = '2026-01-15T09:30:00Z'
+                FROM audit_logs a JOIN students s ON s.id = a.entity_id
+                WHERE a.entity_type = 'STUDENT' AND s.id = ?
+                """, Boolean.class, verifier.getId(), student.getId()));
     }
 
     @Test

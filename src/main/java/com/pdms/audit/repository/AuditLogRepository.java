@@ -17,4 +17,11 @@ public class AuditLogRepository {
                 VALUES (?, 'STUDENT_ACADEMICS_UPDATED', 'STUDENT', ?, CAST(? AS jsonb))
                 """, actorId, studentId, details);
     }
+
+    public void insertVerification(Long verifierId, Long studentId, String details) {
+        jdbc.update("""
+                INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details)
+                VALUES (?, 'STUDENT_VERIFIED', 'STUDENT', ?, CAST(? AS jsonb))
+                """, verifierId, studentId, details);
+    }
 }

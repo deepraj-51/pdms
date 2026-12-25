@@ -26,9 +26,7 @@ public class AcademicAuditService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordUpdate(AcademicSnapshot previous, Student student) {
-        if (student.getId() == null || !student.getId().equals(previous.studentId())) {
-            throw new IllegalArgumentException("Academic history must belong to the same saved student");
-        }
+        requireSameStudent(previous, student);
         AcademicSnapshot updated = AcademicSnapshot.capture(student);
         if (previous.equals(updated)) {
             return;
@@ -36,5 +34,25 @@ public class AcademicAuditService {
 
         String details = mapper.writeValueAsString(Map.of("previous", previous, "updated", updated));
         auditLogs.insertAcademicChange(currentUser.getCurrentUserId(), student.getId(), details);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordVerification(AcademicSnapshot previous, Student student) {
+        requireSameStudent(previous, student);
+        if (previous.verified() || !student.isVerified()) {
+            return;
+        }
+
+        Long verifierId = student.getVerifiedBy().getId();
+        String details = mapper.writeValueAsString(Map.of(
+                "verifiedByUserId", verifierId,
+                "verifiedAt", student.getVerifiedAt()));
+        auditLogs.insertVerification(verifierId, student.getId(), details);
+    }
+
+    private void requireSameStudent(AcademicSnapshot previous, Student student) {
+        if (student.getId() == null || !student.getId().equals(previous.studentId())) {
+            throw new IllegalArgumentException("Academic history must belong to the same saved student");
+        }
     }
 }
