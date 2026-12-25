@@ -2,6 +2,7 @@
 package com.pdms.student.entity;
 
 import com.pdms.branch.entity.Branch;
+import com.pdms.user.entity.Role;
 import com.pdms.user.entity.User;
 import jakarta.persistence.*;
 
@@ -93,6 +94,23 @@ public class Student {
         student.cgpa = Objects.requireNonNull(cgpa, "cgpa");
         student.backlogs = Objects.requireNonNull(backlogs, "backlogs");
         return student;
+    }
+
+    /** Returns false for repeat verification, preserving the original verifier and time. */
+    public boolean verify(User verifier, Instant verifiedAt) {
+        Objects.requireNonNull(verifier, "verifier");
+        Objects.requireNonNull(verifiedAt, "verifiedAt");
+        if (verifier.getRole() != Role.TPO_ADMIN) {
+            throw new IllegalArgumentException("Only a TPO administrator can verify a student");
+        }
+        if (verified) {
+            return false;
+        }
+
+        this.verified = true;
+        this.verifiedBy = verifier;
+        this.verifiedAt = verifiedAt;
+        return true;
     }
 
     /** Returns true only when academic data changed and verification was reset. */
