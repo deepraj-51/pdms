@@ -58,9 +58,15 @@ public class JwtConfig {
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
 
-        decoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer("pdms")
-        );
+        var standard = JwtValidators.createDefaultWithIssuer("pdms");
+        decoder.setJwtValidator(jwt -> {
+            if (jwt.getSubject()==null || jwt.getSubject().isBlank() || jwt.getExpiresAt()==null
+                    || !jwt.getExpiresAt().isAfter(java.time.Instant.now())) {
+                return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                        new org.springframework.security.oauth2.core.OAuth2Error("invalid_token"));
+            }
+            return standard.validate(jwt);
+        });
 
         return decoder;
     }

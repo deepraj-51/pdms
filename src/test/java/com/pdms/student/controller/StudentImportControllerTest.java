@@ -43,6 +43,7 @@ class StudentImportControllerTest {
     private final String key = UUID.randomUUID().toString();
     private final String code = "T" + key.substring(0, 8).toUpperCase(Locale.ROOT);
     private final String suffix = key + "@example.invalid";
+    private final String caller = key + "-actor@example.invalid";
     private Long branchId;
 
     @LocalServerPort private int port;
@@ -68,8 +69,17 @@ class StudentImportControllerTest {
                     AND user_id IN (SELECT id FROM users WHERE email LIKE ?)
                     """, branchId, "%" + suffix);
             db.update("DELETE FROM users WHERE email LIKE ?", "%" + suffix);
+            db.update("DELETE FROM users WHERE email=?",caller);
             db.update("DELETE FROM branches WHERE id = ?", branchId);
         });
+    }
+
+    @Test
+    void inactiveBranchFailsOnlyItsRowWithoutCreatingAccount() throws Exception {
+        db.update("UPDATE branches SET active=false WHERE id=?", branchId);
+        var errors = importRows(row("inactive", "X"), 0, 1);
+        assertTrue(errors.toString().contains("inactive"));
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM users WHERE email=?", Integer.class, "inactive" + suffix));
     }
 
     private String row(String name, String roll) {
@@ -86,7 +96,8 @@ class StudentImportControllerTest {
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         if (role != null) {
-            var identity = new TestingAuthenticationToken("caller" + suffix, null, "ROLE_" + role.name());
+            db.update("INSERT INTO users(email,role) VALUES (?,?) ON CONFLICT DO NOTHING",caller,role.name());
+            var identity = new TestingAuthenticationToken(caller, null, "ROLE_" + role.name());
             request.header("Authorization", "Bearer " + jwt.generateToken(identity));
         }
         return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
@@ -173,7 +184,11 @@ class StudentImportControllerTest {
 
     @Test
     void servletRejectsOversizedFile() throws Exception {
-        assertEquals(413, upload(Role.TPO_ADMIN, HEADER + "x".repeat(1025)).statusCode());
+        var response = upload(Role.TPO_ADMIN, HEADER + "x".repeat(1025));
+        assertEquals(413, response.statusCode());
+        var problem = mapper.readTree(response.body());
+        assertEquals(413,problem.get("status").asInt());
+        assertEquals(response.headers().firstValue("X-Request-ID").orElseThrow(),problem.get("requestId").asString());
         assertCounts(0);
     }
 

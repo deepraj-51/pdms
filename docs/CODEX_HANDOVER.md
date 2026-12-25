@@ -83,5 +83,9 @@ This is a learning project. For every feature, teach the developer:
 
 Use Codex as a coding assistant, not an autonomous project generator. Make small, reviewable changes. Explain the plan and wait for approval before implementation. Do not proceed to unrelated work until the current feature is verified.
 
+## Backend hardening handover
+
+See [backend operations](BACKEND_HARDENING.md) for environment variables, test provisioning, worker settings, rate limits, management probes and manual verification. Development uses the local profile by default. Deploy with the explicit prod profile. Maven integration tests require the separate pdms_test database and test-only credentials. Do not redirect them to development. The hardening Postman collection uses the server root as baseUrl.
+
 ## First Codex instruction
 Read `AGENTS.md` and this handover document. Then perform the read-only audit specified in `AGENTS.md`. Do not modify any files. Stop and wait for approval after presenting the audit.

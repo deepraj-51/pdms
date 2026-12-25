@@ -13,8 +13,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("local")
+@Profile("local & !prod & !test")
 public class BootstrapAdminInitializer implements ApplicationRunner {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BootstrapAdminInitializer.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -37,7 +38,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
 
         if (adminEmail.isBlank() && adminPassword.isBlank()) {
-            System.out.println(
+            log.info(
                     "Bootstrap admin credentials not configured. Skipping."
             );
             return;
@@ -56,7 +57,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
         }
 
         if (userRepository.existsByRole(Role.TPO_ADMIN)) {
-            System.out.println("TPO Admin already exists. Skipping bootstrap.");
+            log.info("TPO Admin already exists. Skipping bootstrap.");
             return;
         }
 
@@ -75,6 +76,6 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
 
         userRepository.save(admin);
 
-        System.out.println("Initial TPO Admin created successfully.");
+        log.info("Initial TPO Admin created successfully.");
     }
 }

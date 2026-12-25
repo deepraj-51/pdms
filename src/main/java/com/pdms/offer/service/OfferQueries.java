@@ -1,5 +1,7 @@
 package com.pdms.offer.service;
 
+import static com.pdms.common.csv.CsvCells.safe;
+
 import com.pdms.common.dto.PageResponse;
 import com.pdms.common.exception.ResourceNotFoundException;
 import com.pdms.eligibility.domain.EligibilityEngine;
@@ -100,11 +102,5 @@ public class OfferQueries {
             page = page.next();
         }
         csv.flush();
-    }
-
-    private String safe(String value) {
-        String text = value.stripLeading();
-        return (!text.isEmpty() && "=+-@＝＋－＠".indexOf(text.charAt(0))>=0)
-                || value.startsWith("\t") || value.startsWith("\r") || value.startsWith("\n") ? "'" + value : value;
     }
 }

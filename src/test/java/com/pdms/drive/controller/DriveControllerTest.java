@@ -88,6 +88,22 @@ class DriveControllerTest {
         return request.contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(body));
     }
 
+    @Test
+    void inactiveBranchCannotJoinNewDrive() throws Exception {
+        db.update("UPDATE branches SET active=false WHERE code=?", code);
+        mvc.perform(json(post(URL), draft("Test")).header("Authorization", token))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void existingDraftCanKeepInactiveBranch() throws Exception {
+        long id = create("Original");
+        db.update("UPDATE branches SET active=false WHERE code=?", code);
+        entities.clear();
+        mvc.perform(json(put(URL + "/" + id), draft("Updated")).header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.branchCodes[0]").value(code));
+    }
+
     private long create(String title) throws Exception {
         var result = mvc.perform(json(post(URL), draft(title)).header("Authorization", token))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("DRAFT"))

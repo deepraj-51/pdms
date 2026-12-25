@@ -38,6 +38,7 @@ public class AuthService {
 
         String authority = authentication.getAuthorities()
                 .stream()
+                .filter(a -> a.getAuthority().startsWith("ROLE_"))
                 .findFirst()
                 .orElseThrow()
                 .getAuthority();

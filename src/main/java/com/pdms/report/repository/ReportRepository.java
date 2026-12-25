@@ -1,5 +1,7 @@
 package com.pdms.report.repository;
 
+import static com.pdms.common.csv.CsvCells.safe;
+
 import com.pdms.common.dto.PageResponse;
 import com.pdms.report.dto.ReportDtos.*;
 import org.apache.commons.csv.*;
@@ -202,13 +204,5 @@ public class ReportRepository {
                 throw new UncheckedIOException(e);
             }
         });
-    }
-
-    private String safe(String value) {
-        if (value==null || value.isEmpty()) return value;
-        String text = value.stripLeading();
-        if ("\t\r\n".indexOf(value.charAt(0))>=0 || (!text.isEmpty() && "=+-@＝＋－＠".indexOf(text.charAt(0))>=0))
-            return "'" + value;
-        return value;
     }
 }

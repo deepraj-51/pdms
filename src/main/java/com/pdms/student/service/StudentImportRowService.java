@@ -31,6 +31,7 @@ public class StudentImportRowService {
     public void importRow(StudentCsvRow row) {
         var branch = branches.findByCode(row.branchCode().trim().toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> new ResourceNotFoundException("Branch not found"));
+        branch.requireActive();
 
         User account = users.save(User.createInvitedUser(row.email(), Role.STUDENT));
         students.save(Student.createUnverified(account, row.rollNo(), row.fullName(), branch,

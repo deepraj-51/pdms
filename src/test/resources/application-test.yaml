@@ -1,0 +1,33 @@
+spring:
+  config:
+    import: optional:file:.env.test[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5433/pdms_test
+    username: pdms_test_user
+    password: ${TEST_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+  mail:
+    host: ""
+    username: ""
+    password: ""
+
+app:
+  jwt:
+    secret: ${TEST_JWT_SECRET}
+  cors:
+    origins: http://localhost:5173
+  invitation:
+    from: ""
+    setup-url: ""
+  notifications:
+    enabled: false
+  offer-expiration:
+    enabled: false
+  limits:
+    setup: 100
+
+logging:
+  level:
+    com.pdms.common.web.RequestTraceFilter: WARN

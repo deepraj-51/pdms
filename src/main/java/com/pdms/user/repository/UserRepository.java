@@ -12,7 +12,17 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
+    interface AccountState {
+        Long getId();
+        Boolean getActive();
+        Role getRole();
+        String getEmail();
+    }
 
+    @Query("select u.id as id, u.active as active, u.role as role, u.email as email from User u where lower(u.email)=lower(?1)")
+    Optional<AccountState> accountState(String email);
+
+    @Query("select u from User u where lower(u.email)=lower(?1)")
     Optional<User> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);

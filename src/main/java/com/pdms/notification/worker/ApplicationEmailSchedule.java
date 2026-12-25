@@ -12,14 +12,20 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class ApplicationEmailSchedule {
     private final ApplicationEmailWorker worker;
     private final boolean configured;
+    private final int batchSize;
 
     public ApplicationEmailSchedule(ApplicationEmailWorker worker,
+                                    @Value("${app.notifications.batch-size}") int batchSize,
                                     @Value("${spring.mail.host}") String host,
                                     @Value("${spring.mail.username}") String username,
                                     @Value("${spring.mail.password}") String password,
                                     @Value("${app.invitation.from}") String from) {
         this.worker = worker;
+        if (batchSize < 1) throw new IllegalStateException("Email batch size must be positive");
+        this.batchSize = batchSize;
         this.configured = !host.isBlank() && !username.isBlank() && !password.isBlank() && !from.isBlank();
+        if (!configured) org.slf4j.LoggerFactory.getLogger(ApplicationEmailSchedule.class)
+                .warn("Notification delivery paused because SMTP is incomplete");
     }
 
     @Scheduled(fixedDelayString = "${app.notifications.poll-delay-ms:10000}")
@@ -27,7 +33,7 @@ public class ApplicationEmailSchedule {
         if (!configured) {
             return;
         }
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < batchSize; i++) {
             if (!worker.processNext()) {
                 break;
             }

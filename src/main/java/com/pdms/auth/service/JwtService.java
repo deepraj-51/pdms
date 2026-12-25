@@ -34,6 +34,7 @@ public class JwtService {
                 .getAuthorities()
                 .stream()
                 .map(GrantedAuthority::getAuthority)
+                .filter(name -> name.startsWith("ROLE_"))
                 .toList();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()

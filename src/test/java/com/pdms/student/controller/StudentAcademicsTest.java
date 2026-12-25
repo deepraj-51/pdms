@@ -75,6 +75,20 @@ class StudentAcademicsTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
+    @Test
+    void inactiveOriginalMayBeRetained() throws Exception {
+        jdbc.update("UPDATE branches SET active=false WHERE code=?", original);
+        mvc.perform(adminPut(id, update(original))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.branchCode").value(original)).andExpect(jsonPath("$.cgpa").value(9.25));
+    }
+
+    @Test
+    void cannotTransferToInactiveBranch() throws Exception {
+        jdbc.update("UPDATE branches SET active=false WHERE code=?", destination);
+        mvc.perform(adminPut(id, update(destination))).andExpect(status().isConflict());
+        assertUnchanged();
+    }
+
     private void assertUnchanged() {
         entities.flush();
         assertEquals(1, jdbc.queryForObject("""

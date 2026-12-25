@@ -5,12 +5,19 @@ spring:
   servlet:
     multipart:
       max-file-size: ${MULTIPART_MAX_FILE_SIZE:1MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:2MB}
 
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: ${DB_CONNECT_TIMEOUT_MS:10000}
+      idle-timeout: ${DB_IDLE_TIMEOUT_MS:600000}
+      max-lifetime: ${DB_MAX_LIFETIME_MS:1800000}
 
   mail:
     host: ${SMTP_HOST:}
@@ -27,6 +34,9 @@ spring:
       mail.smtp.writetimeout: 10000
 
   jpa:
+    open-in-view: false
+    properties:
+      hibernate.default_batch_fetch_size: 32
     hibernate:
       ddl-auto: validate
 
@@ -34,15 +44,23 @@ spring:
     enabled: true
 
   profiles:
-    active: local
-
-  config:
-    import: optional:file:.env[.properties]
+    default: local
 
 app:
   notifications:
     enabled: ${APPLICATION_EMAIL_ENABLED:true}
-    poll-delay-ms: 10000
+    poll-delay-ms: ${EMAIL_POLL_MS:10000}
+    batch-size: ${EMAIL_BATCH_SIZE:20}
+
+  offer-expiration:
+    enabled: ${OFFER_EXPIRATION_ENABLED:true}
+    delay-ms: ${OFFER_POLL_MS:30000}
+    batch-size: ${OFFER_BATCH_SIZE:100}
+
+  limits:
+    login: ${LOGIN_PER_MINUTE:10}
+    setup: ${SETUP_PER_MINUTE:5}
+    invitations: ${INVITATIONS_PER_MINUTE:5}
 
   student-import:
     # Count student records only, excluding the CSV header.
@@ -55,7 +73,39 @@ app:
   jwt:
     secret: ${JWT_SECRET}
 
-  bootstrap-admin:
-    email: ${BOOTSTRAP_ADMIN_EMAIL:}
-    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    mail:
+      enabled: false
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: pdms
+
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+logging:
+  level:
+    org.hibernate.orm.jdbc.error: OFF
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
 

@@ -165,6 +165,9 @@ public class DriveService {
         if (eligible.size() != codes.size()) {
             throw new ResourceNotFoundException("Branch not found");
         }
+        var retained = drive.getBranches();
+        eligible.stream().filter(branch -> !retained.contains(branch))
+                .forEach(branch -> branch.requireActive());
         drive.configure(company, request.jobRole(), request.driveType(),
                 request.ctcLpa() == null ? null : request.ctcLpa().setScale(2),
                 request.batchYear(), request.minCgpa().setScale(2), request.maxBacklogs(),

@@ -9,4 +9,6 @@ public record LoginResponse(
         long expiresIn,
         String email,
         Role role
-) {}
+) {
+    @Override public String toString() { return "LoginResponse[REDACTED]"; }
+}

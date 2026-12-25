@@ -11,6 +11,13 @@ public class AuditLogRepository {
         this.jdbc = jdbc;
     }
 
+    public void branchChange(long actor, long branch, String action, String details) {
+        jdbc.update("""
+                INSERT INTO audit_logs(user_id, action, entity_type, entity_id, details)
+                VALUES (?, ?, 'BRANCH', ?, CAST(? AS jsonb))
+                """, actor, action, branch, details);
+    }
+
     public void reportExport(long actor, long reportId, String details) {
         jdbc.update("""
                 INSERT INTO audit_logs(user_id,action,entity_type,entity_id,details)

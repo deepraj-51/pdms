@@ -47,6 +47,15 @@ class StudentControllerTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
+    @Test
+    void cannotRegisterInInactiveBranch() throws Exception {
+        var target = users.save(User.createInvitedUser(email, Role.STUDENT));
+        entityManager.createNativeQuery("INSERT INTO branches(code,name,active) VALUES (:code,'Old',false)")
+                .setParameter("code", code).executeUpdate();
+        mvc.perform(adminPost(profile(target.getId(), "8.00"))).andExpect(status().isConflict());
+        assertFalse(students.existsByUser_Id(target.getId()));
+    }
+
     private String profile(long userId, String cgpa) {
         return """
                 {"userId":%d,"rollNo":"%s","fullName":"Test Student","branchCode":"%s",

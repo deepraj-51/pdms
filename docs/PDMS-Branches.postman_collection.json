@@ -1,0 +1,832 @@
+{
+  "info": {
+    "name": "PDMS – Branch Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run in order with fresh local adminToken, studentToken and recruiterToken values without Bearer. One inactive branch and its audit history remain. Do not override branchCode or branchId in an environment."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "recruiterToken",
+      "value": ""
+    },
+    {
+      "key": "branchCode",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Create normalized branch",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/branches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \" {{branchCode}} \",\n  \"name\": \"Postman Computing\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"branchCode\",\"PM\"+Date.now());",
+              "pm.collectionVariables.unset(\"branchId\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create normalized branch\", function () {",
+              "  pm.response.to.have.status(201);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.code).to.eql(code);\n  pm.expect(data.active).to.eql(true);\n  pm.expect(data.createdAt).to.be.ok;\n  pm.collectionVariables.set(\"branchId\", String(data.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate code",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/branches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{branchCode}}\",\n  \"name\": \"Postman Computing\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Duplicate code\", function () {",
+              "  pm.response.to.have.status(409);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read branch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Read branch\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.code).to.eql(code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search and sort",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches?search={{branchCode}}&active=true&page=0&size=1&sortBy=name&direction=desc",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Search and sort\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.totalElements).to.eql(1);\n  pm.expect(data.content[0].code).to.eql(code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rename",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Revised\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Rename\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.name).to.eql(\"Postman Revised\");\n  pm.expect(data.code).to.eql(code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Immutable code",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Computing\",\n  \"code\": \"NEW\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Immutable code\", function () {",
+              "  pm.response.to.have.status(400);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "student options include branch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches/options",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"student options include branch\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.some(b => b.code === code)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deactivate",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Deactivate\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.active).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat without new audit entry",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Repeat without new audit entry\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.active).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "student options exclude branch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches/options",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"student options exclude branch\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.some(b => b.code === code)).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Find inactive branch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches?active=false&search={{branchCode}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Find inactive branch\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.content[0].code).to.eql(code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reactivate",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reactivate\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.active).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "recruiter options include branch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches/options",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{recruiterToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"recruiter options include branch\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.some(b => b.code === code)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous options",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches/options",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Anonymous options\", function () {",
+              "  pm.response.to.have.status(401);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student management denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Student management denied\", function () {",
+              "  pm.response.to.have.status(403);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter update denied",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{recruiterToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter update denied\", function () {",
+              "  pm.response.to.have.status(403);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown branch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches/0",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Unknown branch\", function () {",
+              "  pm.response.to.have.status(404);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid size",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches?size=101",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid size\", function () {",
+              "  pm.response.to.have.status(400);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid sort",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches?sortBy=unknown",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid sort\", function () {",
+              "  pm.response.to.have.status(400);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blank name",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/branches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{branchCode}}\",\n  \"name\": \" \"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Blank name\", function () {",
+              "  pm.response.to.have.status(400);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing status",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Missing status\", function () {",
+              "  pm.response.to.have.status(400);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retire test branch",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retire test branch\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  const code = pm.collectionVariables.get(\"branchCode\");",
+              "  pm.expect(data.active).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

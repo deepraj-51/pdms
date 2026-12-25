@@ -1,5 +1,7 @@
 package com.pdms.application.service;
 
+import static com.pdms.common.csv.CsvCells.safe;
+
 import com.pdms.application.dto.ApplicationSearchRequest;
 import com.pdms.application.repository.ApplicationFilters;
 import com.pdms.application.repository.ApplicationRepository;
@@ -50,15 +52,5 @@ public class ApplicationExportService {
             page = page.next();
         }
         csv.flush();
-    }
-
-    // CSV quoting alone does not stop spreadsheet applications from evaluating formulas.
-    private String safe(String value) {
-        String text = value.stripLeading();
-        if ((!text.isEmpty() && "=+-@＝＋－＠".indexOf(text.charAt(0)) >= 0)
-                || value.startsWith("\t") || value.startsWith("\r") || value.startsWith("\n")) {
-            return "'" + value;
-        }
-        return value;
     }
 }

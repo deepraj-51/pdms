@@ -76,6 +76,7 @@ public class StudentService {
         }
 
         Branch branch = findBranch(request.branchCode());
+        branch.requireActive();
 
         Student student = Student.createUnverified(
                 user, rollNo, request.fullName(), branch,
@@ -89,6 +90,9 @@ public class StudentService {
         Student student = studentRepository.findForUpdateById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found"));
         Branch branch = findBranch(request.branchCode());
+        if (!branch.getId().equals(student.getBranch().getId())) {
+            branch.requireActive();
+        }
         AcademicSnapshot previous = AcademicSnapshot.capture(student);
 
         if (student.updateAcademics(branch, request.batchYear(), request.cgpa(), request.backlogs())) {

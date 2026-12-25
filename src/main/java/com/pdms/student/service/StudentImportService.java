@@ -1,6 +1,7 @@
 package com.pdms.student.service;
 
 import com.pdms.common.exception.ResourceNotFoundException;
+import com.pdms.common.exception.ConflictException;
 import com.pdms.student.dto.StudentImportError;
 import com.pdms.student.dto.StudentImportResponse;
 import org.hibernate.exception.ConstraintViolationException;
@@ -34,6 +35,8 @@ public class StudentImportService {
                 // The separate row transaction has committed when this call returns.
                 rowService.importRow(row.data());
                 successfulRows++;
+            } catch (ConflictException ex) {
+                errors.add(new StudentImportError(row.rowNumber(), "branchCode", ex.getMessage()));
             } catch (ResourceNotFoundException ex) {
                 errors.add(new StudentImportError(row.rowNumber(), "branchCode", "Branch not found"));
             } catch (DataIntegrityViolationException ex) {

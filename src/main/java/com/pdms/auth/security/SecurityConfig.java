@@ -10,6 +10,14 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import com.pdms.common.web.ApiProblems;
+import com.pdms.common.web.RequestTraceFilter;
+import com.pdms.user.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -36,10 +44,21 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            JwtAuthenticationConverter jwtAuthenticationConverter
+            JwtAuthenticationConverter jwtAuthenticationConverter,
+            UrlBasedCorsConfigurationSource apiCors, UserRepository users, ApiProblems problems
     ) throws Exception {
 
+        org.springframework.security.web.AuthenticationEntryPoint unauthorized = (req,res,ex) ->
+                problems.write(req,res,HttpStatus.UNAUTHORIZED,"Authentication required or token invalid");
+        org.springframework.security.web.access.AccessDeniedHandler forbidden = (req,res,ex) ->
+                problems.write(req,res,HttpStatus.FORBIDDEN,"Access denied");
         http
+                .cors(cors -> cors.configurationSource(apiCors))
+                .addFilterBefore(new RequestTraceFilter(),CorsFilter.class)
+                .addFilterBefore(new AccountStateFilter(users,problems),AuthorizationFilter.class)
+                .headers(h -> h.frameOptions(f -> f.deny())
+                        .referrerPolicy(p -> p.policy(ReferrerPolicy.NO_REFERRER)))
+                .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .csrf(csrf -> csrf.disable())
 
                 .formLogin(form -> form.disable())
@@ -53,13 +72,16 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST,"/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET,"/actuator/health","/actuator/health/readiness",
+                                "/actuator/health/liveness").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("TPO_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/setup-password").permitAll()
                         .anyRequest().authenticated()
                 )
 
                 .oauth2ResourceServer(oauth2 ->
-                        oauth2.jwt(jwt ->
+                        oauth2.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden).jwt(jwt ->
                                 jwt.jwtAuthenticationConverter(
                                         jwtAuthenticationConverter
                                 )

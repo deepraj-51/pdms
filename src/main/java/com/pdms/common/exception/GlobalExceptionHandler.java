@@ -1,103 +1,89 @@
-
 package com.pdms.common.exception;
 
 import com.pdms.application.exception.ApplicationEligibilityException;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
-
+import com.pdms.common.web.ApiProblems;
+import com.pdms.round.service.ResultCsv;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.*;
+import org.springframework.dao.*;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.transaction.TransactionException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.*;
 
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.LinkedHashMap;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    @ExceptionHandler(com.pdms.round.service.ResultCsv.InvalidRows.class)
-    public ProblemDetail handleInvalidResults(com.pdms.round.service.ResultCsv.InvalidRows ex) {
-        return ex.getBody();
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ProblemDetail> handle(Exception error, HttpServletRequest request) {
+        var body = ApiProblems.decorate(problem(error),request);
+        var response = ResponseEntity.status(body.getStatus());
+        if (error instanceof ErrorResponse web) response.headers(web.getHeaders());
+        if (body.getStatus()>=500) {
+            log.error("Request failed status={} exceptionType={}",body.getStatus(),error.getClass().getSimpleName());
+        }
+        return response.contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
     }
 
-    @ExceptionHandler(ApplicationEligibilityException.class)
-    public ProblemDetail handleIneligible(ApplicationEligibilityException ex) {
-        return ex.getBody();
+    private ProblemDetail problem(Exception error) {
+        return switch (error) {
+            case ApplicationEligibilityException ex -> ex.getBody();
+            case ResultCsv.InvalidRows ex -> ex.getBody();
+            case MethodArgumentNotValidException ex -> validation(ex);
+            case BadRequestException ex -> problem(HttpStatus.BAD_REQUEST,ex.getMessage());
+            case ResourceNotFoundException ex -> problem(HttpStatus.NOT_FOUND,ex.getMessage());
+            case ConflictException ex -> problem(HttpStatus.CONFLICT,ex.getMessage());
+            case DataIntegrityViolationException ex -> problem(HttpStatus.CONFLICT,
+                    "The operation conflicts with existing database data");
+            case AccessDeniedException ex -> problem(HttpStatus.FORBIDDEN,"Access denied");
+            case InternalAuthenticationServiceException ex -> unavailable();
+            case AuthenticationException ex -> problem(HttpStatus.UNAUTHORIZED,"Invalid email or password");
+            case MaxUploadSizeExceededException ex -> problem(HttpStatus.PAYLOAD_TOO_LARGE,"Upload exceeds the configured limit");
+            case MultipartException ex -> problem(HttpStatus.BAD_REQUEST,"Invalid multipart upload");
+            case HttpMessageNotReadableException ex -> problem(HttpStatus.BAD_REQUEST,"Malformed or invalid request body");
+            case MethodArgumentTypeMismatchException ex -> problem(HttpStatus.BAD_REQUEST,"Invalid request parameter");
+            case DataAccessResourceFailureException ex -> unavailable();
+            case TransientDataAccessResourceException ex -> unavailable();
+            case TransactionException ex -> unavailable();
+            case ErrorResponse ex -> {
+                HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+                yield status==null ? unexpected() : problem(status,status.getReasonPhrase());
+            }
+            default -> unexpected();
+        };
     }
 
-    @ExceptionHandler(BadRequestException.class)
-    public ProblemDetail handleBadRequest(BadRequestException ex) {
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                ex.getMessage()
-        );
+    private ProblemDetail validation(MethodArgumentNotValidException ex) {
+        var errors = new LinkedHashMap<String,String>();
+        for (var field : ex.getFieldErrors()) {
+            String message = field.isBindingFailure() ? "Invalid value" : field.getDefaultMessage();
+            errors.putIfAbsent(field.getField(),message==null ? "Invalid value" : message);
+        }
+        var body = problem(HttpStatus.BAD_REQUEST,"Request validation failed");
+        body.setTitle("Validation Error");
+        body.setProperty("errors",errors);
+        return body;
     }
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ProblemDetail handleNotFound(
-            ResourceNotFoundException ex) {
-
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.NOT_FOUND,
-                ex.getMessage()
-        );
+    private ProblemDetail unavailable() {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE,"Service temporarily unavailable");
     }
 
-    @ExceptionHandler(ConflictException.class)
-    public ProblemDetail handleConflict(
-            ConflictException ex) {
-
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.CONFLICT,
-                ex.getMessage()
-        );
+    private ProblemDetail unexpected() {
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR,"Unexpected server error");
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ProblemDetail> handleValidation(
-            MethodArgumentNotValidException ex) {
-
-        Map<String, String> errors = ex.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .collect(Collectors.toMap(
-                        error -> error.getField(),
-                        error -> error.getDefaultMessage(),
-                        (first, second) -> first
-                ));
-
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                "Request validation failed"
-        );
-
-        problem.setTitle("Validation Error");
-        problem.setProperty("errors", errors);
-
-        return ResponseEntity.badRequest().body(problem);
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ProblemDetail handleDatabaseConflict(
-            DataIntegrityViolationException ex) {
-
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.CONFLICT,
-                "The operation conflicts with existing database data"
-        );
-    }
-
-    @ExceptionHandler(AuthenticationException.class)
-    public ProblemDetail handleAuthenticationException(
-            AuthenticationException ex
-    ) {
-
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid email or password"
-        );
+    private ProblemDetail problem(HttpStatus status,String detail) {
+        return ProblemDetail.forStatusAndDetail(status,detail);
     }
 }

@@ -35,6 +35,12 @@ public class CurrentUserService {
     public Long getCurrentUserId() {
 
         String email = getCurrentUserEmail();
+        var attributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attributes != null && attributes.getAttribute(UserRepository.AccountState.class.getName(),
+                org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST)
+                instanceof UserRepository.AccountState state && state.getEmail().equalsIgnoreCase(email)) {
+            return state.getId();
+        }
 
         return userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() ->

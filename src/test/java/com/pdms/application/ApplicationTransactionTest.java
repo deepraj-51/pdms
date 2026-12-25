@@ -103,11 +103,11 @@ class ApplicationTransactionTest extends ApplicationFixture {
     }
 
     @Test
-    void failedOfferNotificationRollsBackOfferAndAudit() {
+    void failedOfferNotificationRollsBackOfferAndAudit() throws Exception {
         String url = selectedApplication();
         doThrow(new IllegalStateException("offline")).when(outbox)
                 .enqueueOffer(anyLong(),anyLong(),anyLong(),anyString(),anyString());
-        assertThrows(jakarta.servlet.ServletException.class, () -> issue(url));
+        assertEquals(500,issue(url));
         verify(outbox).enqueueOffer(anyLong(),anyLong(),anyLong(),anyString(),anyString());
         assertEquals(0,db.queryForObject("""
                 SELECT count(*) FROM offers o JOIN applications a ON a.id=o.application_id WHERE a.drive_id=?
@@ -173,11 +173,12 @@ class ApplicationTransactionTest extends ApplicationFixture {
     }
 
     @Test
-    void publicationRollsBackWhenQueueUnavailable() {
+    void publicationRollsBackWhenQueueUnavailable() throws Exception {
         String url = pendingPublication();
         doThrow(new IllegalStateException("queue unavailable")).when(outbox)
                 .enqueueRound(anyLong(),anyLong(),anyLong(),anyString(),anyString());
-        assertThrows(jakarta.servlet.ServletException.class, () -> mvc.perform(put(url).header(AUTH,adminToken)));
+        mvc.perform(put(url).header(AUTH,adminToken)).andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("Unexpected server error"));
         verify(outbox).enqueueRound(anyLong(),anyLong(),anyLong(),anyString(),anyString());
         assertEquals("IN_PROGRESS",db.queryForObject("SELECT status FROM rounds WHERE drive_id=?",String.class,drive));
         assertEquals("APPLIED",db.queryForObject("SELECT status FROM applications WHERE drive_id=?",String.class,drive));
@@ -189,10 +190,11 @@ class ApplicationTransactionTest extends ApplicationFixture {
     }
 
     @Test
-    void failedEnqueueRollsBackFlushedApplicationAndAudit() {
+    void failedEnqueueRollsBackFlushedApplicationAndAudit() throws Exception {
         doThrow(new IllegalStateException("queue unavailable")).when(outbox)
                 .enqueueApplication(anyLong(), anyLong(), anyLong(), anyString(), anyString(), anyString());
-        assertThrows(jakarta.servlet.ServletException.class, () -> mvc.perform(post(path).header(AUTH, studentToken)));
+        mvc.perform(post(path).header(AUTH, studentToken)).andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.requestId").isNotEmpty());
         verify(outbox).enqueueApplication(anyLong(), anyLong(), anyLong(), anyString(), anyString(), anyString());
         assertEquals(0, auditCount());
         assertEquals(0, db.queryForObject("SELECT count(*) FROM applications WHERE drive_id=?", Integer.class, drive));
