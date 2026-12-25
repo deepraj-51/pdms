@@ -61,6 +61,12 @@ public class StudentController {
         return ResponseEntity.ok(studentService.updateAcademics(id, request));
     }
 
+    @PutMapping("/{id:\\d+}/verification")
+    @PreAuthorize("hasRole('TPO_ADMIN')")
+    public ResponseEntity<StudentResponse> verifyStudent(@PathVariable Long id) {
+        return ResponseEntity.ok(studentService.verifyStudent(id));
+    }
+
     @GetMapping("/me")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<StudentResponse> getMyProfile() {
