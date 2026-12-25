@@ -24,9 +24,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 @Service
@@ -90,6 +93,23 @@ public class StudentService {
 
         if (student.updateAcademics(branch, request.batchYear(), request.cgpa(), request.backlogs())) {
             academicAuditService.recordUpdate(previous, student);
+        }
+        return mapToResponse(student);
+    }
+
+    @Transactional
+    public StudentResponse verifyStudent(Long id) {
+        User admin = userRepository.findByEmailIgnoreCase(currentUserService.getCurrentUserEmail())
+                .filter(user -> user.isActive() && user.getRole() == Role.TPO_ADMIN)
+                .orElseThrow(() -> new AccessDeniedException("An active TPO administrator is required"));
+
+        Student student = studentRepository.findForUpdateById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found"));
+        AcademicSnapshot previous = AcademicSnapshot.capture(student);
+
+        // Match PostgreSQL timestamp precision in the response and audit history.
+        if (student.verify(admin, Instant.now().truncatedTo(ChronoUnit.MICROS))) {
+            academicAuditService.recordVerification(previous, student);
         }
         return mapToResponse(student);
     }
