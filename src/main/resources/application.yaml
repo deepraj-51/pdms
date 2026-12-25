@@ -2,6 +2,10 @@ spring:
   application:
     name: placement-drive-management-system
 
+  servlet:
+    multipart:
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:1MB}
+
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -36,6 +40,10 @@ spring:
     import: optional:file:.env[.properties]
 
 app:
+  student-import:
+    # Count student records only, excluding the CSV header.
+    max-rows: ${STUDENT_IMPORT_MAX_ROWS:1000}
+
   invitation:
     from: ${SMTP_FROM:}
     setup-url: ${INVITATION_SETUP_URL:}
