@@ -40,6 +40,10 @@ spring:
     import: optional:file:.env[.properties]
 
 app:
+  notifications:
+    enabled: ${APPLICATION_EMAIL_ENABLED:true}
+    poll-delay-ms: 10000
+
   student-import:
     # Count student records only, excluding the CSV header.
     max-rows: ${STUDENT_IMPORT_MAX_ROWS:1000}

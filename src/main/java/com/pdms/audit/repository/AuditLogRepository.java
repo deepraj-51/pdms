@@ -31,4 +31,11 @@ public class AuditLogRepository {
                 VALUES (?, ?, 'DRIVE', ?, CAST(? AS jsonb))
                 """, actorId, action, driveId, details);
     }
+
+    public long insertApplicationChange(Long actorId, Long applicationId, String action, String details) {
+        return jdbc.queryForObject("""
+                INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details)
+                VALUES (?, ?, 'APPLICATION', ?, CAST(? AS jsonb)) RETURNING id
+                """, Long.class, actorId, action, applicationId, details);
+    }
 }

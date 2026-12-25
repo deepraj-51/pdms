@@ -13,6 +13,10 @@ public interface DriveRepository extends JpaRepository<Drive, Long>, JpaSpecific
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Drive> findForUpdateById(Long id);
 
+    // Applicants can share the drive lock. Status changes wait for submissions to finish.
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    Optional<Drive> findForApplicationById(Long id);
+
     // Join-table edits also need to fire the existing drives.updated_at trigger.
     @Modifying(flushAutomatically = true)
     @Query("update Drive d set d.updatedByUserId = ?2 where d.id = ?1")

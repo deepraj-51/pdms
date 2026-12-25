@@ -1,6 +1,7 @@
 
 package com.pdms.common.exception;
 
+import com.pdms.application.exception.ApplicationEligibilityException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -17,6 +18,11 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ApplicationEligibilityException.class)
+    public ProblemDetail handleIneligible(ApplicationEligibilityException ex) {
+        return ex.getBody();
+    }
 
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException ex) {

@@ -1,0 +1,916 @@
+{
+  "info": {
+    "name": "PDMS - Application Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set adminToken, studentToken (verified test student), recruiterToken (active recruiter) locally, without Bearer. Run in order. Creates a drive, assigns a recruiter, leaves one application and closes the drive. Three real emails can be sent to the student. Use only a controlled mailbox."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "recruiterToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Verified student",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Verified student\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.unset(\"appDrive\");",
+              "    pm.collectionVariables.unset(\"appId\");",
+              "    if (!data.verified) pm.execution.setNextRequest(null);",
+              "    pm.expect(data.verified).to.equal(true);",
+              "    pm.collectionVariables.set(\"appBatch\", data.batchYear);",
+              "    pm.collectionVariables.set(\"appBacklogs\", data.backlogs);",
+              "    pm.collectionVariables.set(\"appBranch\", data.branchCode);",
+              "    pm.collectionVariables.set(\"appDeadline\", new Date(Date.now()+86400000).toISOString());",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/recruiters/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter profile\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"appCompany\", data.companyId);",
+              "    pm.collectionVariables.set(\"appRecruiter\", data.id);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create test drive",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyId\": {{appCompany}},\n  \"jobRole\": \"Application lab {{$guid}}\",\n  \"driveType\": \"FULL_TIME\",\n  \"ctcLpa\": 9,\n  \"batchYear\": {{appBatch}},\n  \"minCgpa\": 0,\n  \"maxBacklogs\": {{appBacklogs}},\n  \"apply2nMinus1Rule\": false,\n  \"deadline\": \"{{appDeadline}}\",\n  \"branchCodes\": [\n    \"{{appBranch}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create test drive\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"appDrive\", data.id);",
+              "});",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unassigned recruiter denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Unassigned recruiter denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assign recruiter",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/recruiters",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recruiterIds\": [\n    {{appRecruiter}}\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Assign recruiter\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Open drive",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"OPEN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Open drive\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous denied",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Anonymous denied\", function () {",
+              "    pm.response.to.have.status(401);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 401) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administrator cannot apply",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Administrator cannot apply\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit and queue email",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Submit and queue email\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set(\"appId\", data.id);",
+              "    pm.expect(data.status).to.equal(\"APPLIED\");",
+              "});",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject duplicate",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reject duplicate\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.reasons.map(r=>r.code)).to.include(\"ALREADY_APPLIED\");",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me/applications?size=1&status=APPLIED&search=Application%20lab",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"My history\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalElements).to.be.above(0);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My application",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/me/applications/{{appId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"My application\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.id).to.equal(Number(pm.collectionVariables.get(\"appId\")));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/{{appId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Admin detail\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.email).to.be.a(\"string\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter and sort applicants",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications?branchCode={{appBranch}}&sortBy=cgpa&direction=desc",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Filter and sort applicants\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalElements).to.equal(1);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject oversized page",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications?size=101",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reject oversized page\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 400) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restricted recruiter view",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Restricted recruiter view\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalElements).to.equal(1);",
+              "    [\"email\",\"cgpa\",\"backlogs\"].forEach(k=>pm.expect(data.content[0]).not.to.have.property(k));",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter export denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications/export",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Recruiter export denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin CSV",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications/export",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Admin CSV\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.text()).to.include(\"APPLIED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Withdraw and queue email",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/applications/{{appId}}/withdraw",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Withdraw and queue email\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"WITHDRAWN\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat withdrawal without email",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/applications/{{appId}}/withdraw",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Repeat withdrawal without email\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.status).to.equal(\"WITHDRAWN\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Withdrawn hidden",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{recruiterToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Withdrawn hidden\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalElements).to.equal(0);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Withdrawal stats",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications/stats",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Withdrawal stats\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.withdrawn).to.equal(1);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reactivate and queue email",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reactivate and queue email\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.id).to.equal(Number(pm.collectionVariables.get(\"appId\")));",
+              "    pm.expect(data.status).to.equal(\"APPLIED\");",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "One application after reactivation",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/applications/stats",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"One application after reactivation\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.totalApplications).to.equal(1);",
+              "    pm.expect(data.applied).to.equal(1);",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Close drive",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/drives/{{appDrive}}/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CLOSED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Close drive\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Withdrawal blocked after close",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/applications/{{appId}}/withdraw",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Withdrawal blocked after close\", function () {",
+              "    pm.response.to.have.status(409);",
+              "    ",
+              "});",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

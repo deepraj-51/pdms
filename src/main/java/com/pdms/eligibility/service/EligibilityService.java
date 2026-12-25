@@ -45,11 +45,19 @@ public class EligibilityService {
     }
 
     private EligibilityResponse check(StudentFacts student, long driveId, boolean publishedOnly) {
+        var context = context(student, driveId, publishedOnly);
+        return EligibilityResponse.from(context.drive(), EligibilityEngine.evaluate(context));
+    }
+
+    public EligibilityContext forApplication(Student lockedStudent, long driveId) {
+        return context(facts(Optional.of(lockedStudent)), driveId, true);
+    }
+
+    private EligibilityContext context(StudentFacts student, long driveId, boolean publishedOnly) {
         var drive = repository.findDrive(student, driveId)
                 .filter(d -> !publishedOnly || d.published())
                 .orElseThrow(() -> new ResourceNotFoundException("Drive not found"));
-        var result = EligibilityEngine.evaluate(new EligibilityContext(student, drive, Instant.now()));
-        return EligibilityResponse.from(drive, result);
+        return new EligibilityContext(student, drive, Instant.now().truncatedTo(ChronoUnit.MICROS));
     }
 
     public PageResponse<EligibilityResponse> availableDrives(StudentDriveSearchRequest request) {

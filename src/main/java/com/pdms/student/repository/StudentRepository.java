@@ -28,6 +28,9 @@ public interface StudentRepository extends JpaRepository<Student, Long>,
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Student> findForUpdateById(Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Student> findForUpdateByUser_Id(Long userId);
+
     Optional<Student> findByUser_Id(Long userId);
 
     Optional<Student> findByRollNo(String rollNo);
