@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { api } from '@/api/client'
@@ -23,15 +24,21 @@ type View = keyof typeof labels
 const time = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export default function Drives() {
+  return <DriveDirectory />
+}
+
+export function DriveDirectory({ choosing = false }: { choosing?: boolean }) {
+  const navigate = useNavigate()
   const { params, setParams, page, saved, toast } = useDirectory('deadline')
   const query = useDirectoryQuery('/drives', drives, params)
   const [selected, open] = useState<number | 'new'>()
   const close = () => open(undefined)
   const done = (message: string) => { saved(message); close() }
   return <>
+    {choosing ? <Heading title="Applications" description="Choose a placement drive to review applicants and export records.">{null}</Heading> :
     <Heading title="Placement drives" description="Manage recruitment timelines, recruiter access and student eligibility.">
       <Button onClick={() => open('new')}><Plus size={16} />New drive</Button>
-    </Heading>
+    </Heading>}
     <section className="min-w-0 overflow-hidden rounded-2xl border bg-card">
       <FilterBar placeholder="Company or job role" maxSearch={180} sort={sort} apply={setParams}
         fetching={query.isFetching} refresh={() => void query.refetch()}>
@@ -51,7 +58,9 @@ export default function Drives() {
           <td>{d.batchYear}</td><td>{time(d.deadline)}</td>
           <td><span className={d.acceptingApplications ? 'font-semibold text-emerald-700' : 'font-medium'}>
             {statuses[d.status]}</span>{d.status === 'OPEN' && !d.acceptingApplications && <div>Deadline passed</div>}</td>
-          <td className="text-right"><Button compact variant="outline" onClick={() => open(d.id)}>Manage</Button></td>
+          <td className="text-right">{choosing
+            ? <Button compact variant="outline" onClick={() => navigate('?driveId=' + d.id)}>View applicants</Button>
+            : <Button compact variant="outline" onClick={() => open(d.id)}>Manage</Button>}</td>
         </tr>} />}</Results>
     </section>
     {selected === 'new' && <Editor close={close} done={done} />}
@@ -102,6 +111,7 @@ function Editor({ drive, close, done }: Actions & { drive?: Drive }) {
 }
 
 function Details({ drive: d, show }: { drive: Drive; show: (view: View) => void }) {
+  const navigate = useNavigate()
   const actions = transitions[d.status].filter((status): status is Exclude<Status, 'DRAFT'> => status !== 'DRAFT')
   return <>
     <div className="break-words rounded-xl bg-muted p-4 text-sm">
@@ -120,6 +130,7 @@ function Details({ drive: d, show }: { drive: Drive; show: (view: View) => void 
       <dt>Recruiter IDs</dt><dd>{d.recruiterIds.join(', ') || 'None'}</dd>
     </dl>
     <Button onClick={() => show('check')}>Check eligibility</Button>
+    <Button variant="outline" onClick={() => navigate('/admin/applications?driveId=' + d.id)}>View applicants</Button>
     {d.status === 'DRAFT' && <Button variant="outline" onClick={() => show('edit')}>Edit draft</Button>}
     {!!actions.length && <Button variant="outline" onClick={() => show('assign')}>Manage recruiters</Button>}
     {actions.map(status => <Button key={status} variant={status === 'CANCELLED' ? 'ghost' : 'secondary'}

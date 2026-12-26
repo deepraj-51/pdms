@@ -130,3 +130,13 @@ Use test records only. Publication makes drives visible to students. Closing, co
 6. For the 2N−1 boundary, use a student with a highest counted offer of 7 LPA and two otherwise matching published drives with the rule enabled. 13 LPA fails the policy and 13.01 passes that rule. Other failures still count.
 7. Close applications, then complete the test drive. Verify no editing, assignment or status controls remain. Create a separate internship draft. Confirm CTC and the policy checkbox disappear. Save and cancel that test drive.
 8. Check the layout at 390px. Sign in as a student or recruiter and use in-app navigation to confirm the admin controls are absent. Refreshing the page clears the in-memory session, so a login redirect alone does not prove role isolation.
+
+## Phase 9 — Administrator applications
+
+1. Sign in as a placement administrator. Open Applications, search for a drive with existing test applications and click View applicants. The same list is available from Placement drives → Manage → View applicants.
+2. Compare the drive ID, company and role with the selected drive. The five status counts should sum to Total. Subtract Withdrawn to verify the non-withdrawn count.
+3. Search by roll number, name or email. Combine status and branch filters, sort by descending CGPA and click Apply. Only the table and pagination should change. Reset and try Next page on a drive with more than ten applications.
+4. Open Details. Compare the student ID, email, academic values and application time with the test record. Withdrawn applications should show a withdrawal time. Administrators cannot submit, withdraw or manually override outcomes here.
+5. Export CSV. With All statuses, expect all matching non-withdrawn records across pages. Apply Withdrawn and export again to get only withdrawals. Compare the sorted rows with the filtered results. Keep files private because they include email addresses and grades.
+6. Change drive and choose a drive without applications. Expect zero totals and an empty list. At 390px width, check that the table scrolls within the card.
+7. Sign in separately as a student and recruiter. The administrator directory must be unavailable. Direct role checks are covered by the route tests because a full browser reload clears the in-memory JWT.

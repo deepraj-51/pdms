@@ -18,6 +18,7 @@ const Recruiters = lazy(() => import('@/features/recruiters/Recruiters'))
 const adminPages: Record<string, React.ComponentType | undefined> = {
   dashboard: AdminDashboard, branches: Branches, students: Students,
   companies: Companies, recruiters: Recruiters, drives: lazy(() => import('@/features/drives/Drives')),
+  applications: lazy(() => import('@/features/applications/Applications')),
 }
 
 function RequireSession() {

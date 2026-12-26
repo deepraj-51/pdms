@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router'
 import { api } from '@/api/client'
 import { useSession, endSession } from '@/stores/session'
 import Drives from './Drives'
@@ -8,6 +9,10 @@ import { localTime, type Status } from './data'
 
 const adapter = api.defaults.adapter
 const client = new QueryClient()
+function CurrentPath() {
+  const location = useLocation()
+  return <span>{location.pathname}{location.search}</span>
+}
 const deadline = '2099-01-18T12:30:00Z'
 const drive = {
   id: 2, companyId: 3, companyName: 'Atlas', jobRole: 'Engineer', driveType: 'FULL_TIME',
@@ -36,7 +41,9 @@ function mount(status: Status = 'DRAFT', eligible = false) {
     if (config.method !== 'get') writes.push([config.method, config.url, JSON.parse(config.data)])
     return { config, data: config.method === 'get' ? data[config.url!] : row, status: 200, statusText: '', headers: {} }
   }
-  render(<QueryClientProvider client={client}><Drives /></QueryClientProvider>)
+  render(<MemoryRouter initialEntries={['/admin/drives']}>
+    <QueryClientProvider client={client}><Drives /><CurrentPath /></QueryClientProvider>
+  </MemoryRouter>)
   return writes
 }
 afterEach(() => {
@@ -48,6 +55,12 @@ afterEach(() => {
 async function click(text: string) {
   fireEvent.click(await screen.findByText(text))
 }
+test('links the current drive to its application directory', async () => {
+  mount()
+  await click('Manage')
+  await click('View applicants')
+  await screen.findByText('/admin/applications?driveId=2')
+})
 test('requires branches and omits CTC on internship creation', async () => {
   const writes = mount()
   await click('New drive')
