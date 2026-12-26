@@ -1,6 +1,8 @@
 
 package com.pdms.user.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+
 import com.pdms.common.security.CurrentUserService;
 import com.pdms.user.dto.CreateUserRequest;
 import com.pdms.user.dto.UserResponse;
@@ -32,6 +34,8 @@ public class UserController {
         this.currentUserService = currentUserService;
     }
 
+    @Operation(tags = "Users and accounts", summary = "Create a user account",
+            description = "Send a separate invitation to configure the initial password.")
     @PostMapping
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<UserResponse> createUser(
@@ -48,6 +52,7 @@ public class UserController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @Operation(tags = "Users and accounts", summary = "View an account by user ID")
     @GetMapping("/{id:\\d+}")
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<UserResponse> getUserById(
@@ -58,6 +63,7 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(tags = "Users and accounts", summary = "View the signed-in account")
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<UserResponse> getCurrentUser() {

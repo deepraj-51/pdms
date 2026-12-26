@@ -1,5 +1,8 @@
 package com.pdms.company.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import org.springdoc.core.annotations.ParameterObject;
+
 import com.pdms.common.dto.PageResponse;
 import com.pdms.company.dto.CompanyRequest;
 import com.pdms.company.dto.CompanyResponse;
@@ -21,21 +24,25 @@ public class CompanyController {
         this.service = service;
     }
 
+    @Operation(tags = "Company management", summary = "Register a company")
     @PostMapping
     public ResponseEntity<CompanyResponse> createCompany(@Valid @RequestBody CompanyRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createCompany(request));
     }
 
+    @Operation(tags = "Company management", summary = "Search companies")
     @GetMapping
-    public PageResponse<CompanyResponse> getCompanies(@Valid @ModelAttribute CompanySearchRequest request) {
+    public PageResponse<CompanyResponse> getCompanies(@Valid @ParameterObject @ModelAttribute CompanySearchRequest request) {
         return service.getCompanies(request);
     }
 
+    @Operation(tags = "Company management", summary = "View a company")
     @GetMapping("/{id:\\d+}")
     public CompanyResponse getCompanyById(@PathVariable Long id) {
         return service.getCompanyById(id);
     }
 
+    @Operation(tags = "Company management", summary = "Update company name and website")
     @PutMapping("/{id:\\d+}")
     public CompanyResponse updateCompany(@PathVariable Long id, @Valid @RequestBody CompanyRequest request) {
         return service.updateCompany(id, request);

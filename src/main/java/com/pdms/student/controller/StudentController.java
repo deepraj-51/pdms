@@ -1,5 +1,8 @@
 package com.pdms.student.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import org.springdoc.core.annotations.ParameterObject;
+
 import com.pdms.common.dto.PageResponse;
 import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentImportResponse;
@@ -36,6 +39,7 @@ public class StudentController {
         this.studentImportService = studentImportService;
     }
 
+    @Operation(tags = "Student management", summary = "Create an unverified profile for a student account")
     @PostMapping
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<StudentResponse> createStudent(
@@ -45,26 +49,32 @@ public class StudentController {
                 .body(studentService.createStudent(request));
     }
 
+    @Operation(tags = "Student management", summary = "Import student profiles from CSV",
+            description = "Each valid row commits independently. Inspect failedRows and errors even on HTTP 200.")
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<StudentImportResponse> importStudents(@RequestParam("file") MultipartFile file) {
         return ResponseEntity.ok(studentImportService.importStudents(file));
     }
 
+    @Operation(tags = "Student management", summary = "Search student profiles")
     @GetMapping
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<PageResponse<StudentResponse>> getStudents(
-            @Valid @ModelAttribute StudentSearchRequest request) {
+            @Valid @ParameterObject @ModelAttribute StudentSearchRequest request) {
 
         return ResponseEntity.ok(studentService.getStudents(request));
     }
 
+    @Operation(tags = "Student management", summary = "View a student by profile ID")
     @GetMapping("/{id:\\d+}")
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<StudentResponse> getStudentById(@PathVariable Long id) {
         return ResponseEntity.ok(studentService.getStudentById(id));
     }
 
+    @Operation(tags = "Student management", summary = "Update academic information",
+            description = "A material academic change resets verification.")
     @PutMapping("/{id:\\d+}/academics")
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<StudentResponse> updateAcademics(
@@ -74,12 +84,15 @@ public class StudentController {
         return ResponseEntity.ok(studentService.updateAcademics(id, request));
     }
 
+    @Operation(tags = "Student management", summary = "Verify academic information",
+            description = "Records the administrator and verification time.")
     @PutMapping("/{id:\\d+}/verification")
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<StudentResponse> verifyStudent(@PathVariable Long id) {
         return ResponseEntity.ok(studentService.verifyStudent(id));
     }
 
+    @Operation(tags = "Student management", summary = "View my student profile")
     @GetMapping("/me")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<StudentResponse> getMyProfile() {

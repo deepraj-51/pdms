@@ -1,5 +1,7 @@
 package com.pdms.user.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.pdms.user.entity.Role;
 import com.pdms.user.entity.User;
 import jakarta.validation.constraints.NotNull;
@@ -12,5 +14,6 @@ public record AccountResponse(Long id, String email, Role role, boolean active, 
                 user.getPasswordHash() != null, user.getCreatedAt());
     }
 
+    @Schema(name = "AccountStatus")
     public record Status(@NotNull Boolean active) {}
 }

@@ -1,5 +1,7 @@
 package com.pdms.branch.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import jakarta.validation.constraints.*;
 import java.util.Locale;
 
@@ -17,5 +19,6 @@ public record BranchRequest(@NotBlank @Size(max = 20) String code,
         }
     }
 
+    @Schema(name = "BranchStatus")
     public record Status(@NotNull Boolean active) {}
 }

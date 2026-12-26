@@ -1,6 +1,8 @@
 
 package com.pdms.auth.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+
 import com.pdms.auth.dto.LoginRequest;
 import com.pdms.auth.dto.LoginResponse;
 import com.pdms.auth.dto.SetupPasswordRequest;
@@ -30,6 +32,8 @@ public class AuthController {
         this.passwordSetupService = passwordSetupService;
     }
 
+    @Operation(tags = "Authentication and passwords", summary = "Log in with email and password",
+            description = "Copy accessToken into Authorize without the Bearer prefix. Tokens expire in 15 minutes.")
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
             @Valid @RequestBody LoginRequest request
@@ -37,6 +41,8 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    @Operation(tags = "Invitations and onboarding", summary = "Send a one-time setup invitation",
+            description = "Replaces an outstanding invitation for an active account awaiting setup.")
     @PostMapping("/invitations/{userId}")
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<Void> createInvitation(@PathVariable Long userId) {
@@ -44,6 +50,8 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(tags = "Invitations and onboarding", summary = "Set an initial password",
+            description = "Use the latest unused invitation token. Password recovery tokens are separate.")
     @PostMapping("/setup-password")
     public ResponseEntity<Void> setupPassword(@Valid @RequestBody SetupPasswordRequest request) {
         passwordSetupService.setupPassword(request);

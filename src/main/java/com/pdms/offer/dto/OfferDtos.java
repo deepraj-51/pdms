@@ -1,5 +1,7 @@
 package com.pdms.offer.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.pdms.drive.entity.DriveType;
 import com.pdms.offer.entity.OfferStatus;
 import jakarta.validation.constraints.*;
@@ -32,6 +34,7 @@ public final class OfferDtos {
         }
     }
 
+    @Schema(name = "OfferDetails")
     public record Details(long id, long applicationId, long driveId, String companyName, String jobRole,
                           String rollNo, String fullName, DriveType offerType, BigDecimal ctcLpa,
                           BigDecimal monthlyStipend, OfferStatus status, Instant offeredAt, Instant responseDeadline,
@@ -50,6 +53,7 @@ public final class OfferDtos {
                         long uniqueStudentsWithOffers, long uniqueStudentsWithAcceptedOffers,
                         BigDecimal highestCtcLpa, BigDecimal averageCtcLpa) {}
 
+    @Schema(name = "OfferSummary")
     public record Summary(long totalOffers, long acceptedOffers, long declinedOffers, long pendingOffers,
                           long expiredOffers, boolean hasAcceptedFullTimeOffer, BigDecimal highestOfferedCtcLpa,
                           BigDecimal highestAcceptedCtcLpa, BigDecimal placementPolicyThresholdLpa) {}

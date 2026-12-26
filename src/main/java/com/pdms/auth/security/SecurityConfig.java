@@ -3,6 +3,8 @@ package com.pdms.auth.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -43,7 +45,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
+            HttpSecurity http, Environment environment,
             JwtAuthenticationConverter jwtAuthenticationConverter,
             UrlBasedCorsConfigurationSource apiCors, UserRepository users, ApiProblems problems
     ) throws Exception {
@@ -71,15 +73,23 @@ public class SecurityConfig {
                         )
                 )
 
-                .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> {
+                    String[] docs = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs",
+                            "/v3/api-docs/**", "/v3/api-docs.yaml"};
+                    if (environment.acceptsProfiles(Profiles.of("(local | test) & !prod"))) {
+                        auth.requestMatchers(HttpMethod.GET, docs).permitAll();
+                    } else {
+                        auth.requestMatchers(docs).denyAll();
+                    }
+                    auth
                         .requestMatchers(HttpMethod.POST,"/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET,"/actuator/health","/actuator/health/readiness",
                                 "/actuator/health/liveness").permitAll()
                         .requestMatchers("/actuator/**").hasRole("TPO_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/setup-password",
                                 "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
-                        .anyRequest().authenticated()
-                )
+                        .anyRequest().authenticated();
+                })
 
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden).jwt(jwt ->

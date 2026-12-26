@@ -1,5 +1,8 @@
 package com.pdms.user.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import org.springdoc.core.annotations.ParameterObject;
+
 import com.pdms.common.dto.PageResponse;
 import com.pdms.user.dto.AccountResponse;
 import com.pdms.user.dto.AccountSearchRequest;
@@ -18,11 +21,14 @@ public class AccountController {
         this.accounts = accounts;
     }
 
+    @Operation(tags = "Users and accounts", summary = "Filter users by role, status and password setup")
     @GetMapping
-    public PageResponse<AccountResponse> list(@Valid @ModelAttribute AccountSearchRequest request) {
+    public PageResponse<AccountResponse> list(@Valid @ParameterObject @ModelAttribute AccountSearchRequest request) {
         return accounts.list(request);
     }
 
+    @Operation(tags = "Users and accounts", summary = "Activate or deactivate an account",
+            description = "Status changes invalidate existing sessions. Administrators cannot disable themselves or the last usable administrator.")
     @PutMapping("/{id:\\d+}/status")
     public AccountResponse status(@PathVariable Long id, @Valid @RequestBody AccountResponse.Status request) {
         return accounts.status(id, request.active());
