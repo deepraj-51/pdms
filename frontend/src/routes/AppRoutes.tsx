@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { LoadingState } from '@/components/shared/States'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { AccountPanel, AuthPage } from '@/features/auth/AuthApp'
 import { AuthForm } from '@/features/auth/AuthForm'
@@ -7,6 +8,14 @@ import { PortalLayout } from '@/layouts/PortalLayout'
 import { RouteError, Workspace } from '@/layouts/Workspace'
 import { checkExpiry, useSession } from '@/stores/session'
 import { home, portalFor, portals, type Portal } from './portals'
+
+const AdminDashboard = lazy(() => import('@/features/dashboard/AdminDashboard'))
+const Branches = lazy(() => import('@/features/branches/Branches'))
+const Students = lazy(() => import('@/features/students/Students'))
+
+const adminPages: Record<string, React.ComponentType | undefined> = {
+  dashboard: AdminDashboard, branches: Branches, students: Students,
+}
 
 function RequireSession() {
   const session = useSession(state => state.session)
@@ -74,10 +83,16 @@ export function AppRoutes({ initial }: { initial: Entry }) {
         {Object.values(portals).map(portal =>
           <Route key={portal.base} path={portal.base}>
             <Route index element={<Navigate to={home(portal)} replace />} />
-            {portal.pages.map(page =>
-              <Route key={page.path} path={page.path} element={
-                <RoleGate allowed={portal}><Workspace portal={portal} page={page} /></RoleGate>
-              } />)}
+            {portal.pages.map(page => {
+              const Screen = portal === portals.TPO_ADMIN ? adminPages[page.path] : undefined
+              return <Route key={page.path} path={page.path} element={
+                <RoleGate allowed={portal}>
+                  {Screen
+                    ? <Suspense fallback={<LoadingState label="Loading section" />}><Screen /></Suspense>
+                    : <Workspace portal={portal} page={page} />}
+                </RoleGate>
+              } />
+            })}
           </Route>)}
       </Route>
       <Route path="*" element={<main><RouteError back={destination} /></main>} />

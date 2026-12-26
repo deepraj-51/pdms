@@ -54,12 +54,45 @@ Password setup, reset and change require at least 12 Unicode code points and at 
 | COMPANY_RECRUITER | /recruiter/dashboard | Company, assigned drives, applicants, rounds and offers |
 
 1. From a signed-out tab, open /admin/students. Expect the sign-in page. After login verify the role landing page. Accounts missing a profile and volunteers stay on /account without the role sidebar.
-2. Collapse the sidebar and select an icon. Check the highlighted destination, then return to the dashboard. Business sections are placeholders. Dashboard links provide navigation only.
+2. Collapse the sidebar and select an icon. Check the highlighted destination. The administrator dashboard, Branches and Students are connected to the API. Other business sections and the student and recruiter dashboards remain navigation previews.
 3. Open the avatar menu. Try Escape, My account, Refresh account and Change password. Cancel to return to the account.
 4. In a fresh tab sign in as an administrator, click Students and sign out from the avatar menu while on Students. In that same tab sign in as a student and use browser Back once. The saved admin dashboard path should lead to /unauthorized with a 403 message. Return home opens the student dashboard. A full page reload clears memory and exercises the signed-out guard instead.
 5. Try /missing to see the 404 page. Unknown routes and role denials are client-side pages. They do not imply an HTTP error from Spring.
 6. At 390px wide open the navigation drawer. Tab should stay inside. Escape and choosing a destination should close it.
 7. Deploy the frontend with SPA fallback to index.html for frontend routes. Preserve API routes separately.
+
+## Administrator dashboard checks
+
+Open /admin/dashboard by signing in as TPO_ADMIN. Use DevTools Network with Fetch/XHR selected. Do not share headers containing the JWT. The first visit uses four GET requests under /api/v1.
+
+| Endpoint | Purpose |
+| --- | --- |
+| /dashboard/admin | Student and drive totals, offers, compensation and upcoming deadlines |
+| /reports/placements/funnel | Application progress |
+| /reports/placements/branches | Branch choices and placement breakdown |
+| /reports/placements/trends | Batch choices |
+
+1. Compare the cards to the dashboard response. Placed students count once each with their highest accepted CTC. Offers count individually. The server returns up to five upcoming deadlines. Times use the browser time zone.
+2. Pick a batch and branch. Check batchYear and branchCode in the query string for the dashboard, funnel and branch chart. Choices remain independent and reflect student records. Clear filters restores the overall scope.
+3. Switch Students to Rate. Counts use a common scale. Rates show placement shares within branches. Hover an offer segment or select a legend entry to see its count. Select the same entry again to restore the total.
+4. Select Refresh to request current data. Repeating a filter within 60 seconds can reuse cached data. Refreshing the browser itself ends your session.
+5. In DevTools block only */reports/placements/funnel* and click Refresh. Other panels should remain visible. Unblock it and select Retry. Remove the blocking rule after testing.
+6. Check at phone width. Empty cohorts should have no placement percentage. A cohort with students but no placements has 0%. A dash for compensation means no value was reported.
+
+The optional [isolated demo](../docs/DEMO.md) initially has 40 students, 5 placed, 80 applications and 15 offers. Use batch 2028 to see an empty offer chart. Drive deadlines and pending offers are time-sensitive.
+
+## Branch and student browser checks
+
+Use a local administrator and disposable records. Navigate through the sidebar to preserve the session. Only send invitations to a mailbox you control.
+
+1. Create a unique branch. Search by code and select Apply. Use Manage to rename it. The code stays fixed. Deactivate and check the inactive filter. The branch should disappear from Add student options. Reactivate it.
+2. In Students choose Add student and New account. Enter a unique email and roll number, full name, branch, batch (2000–2200), CGPA (0–10 with up to two decimals) and nonnegative integer backlogs. Check both IDs and the initial unverified status.
+3. Test a duplicate roll number on another new account. Correct it and retry. Only POST /students should repeat. If you closed the form, use Existing account to find the active unlinked student by email.
+4. Apply search, batch, branch and verification filters. Test descending CGPA and pagination. Reset removes filters. Open a student by name or View.
+5. Verify and check the timestamp. Saving unchanged academic values preserves verification. Changing CGPA clears verification. Verify again.
+6. Use Import CSV and download the template. With PH6 active, try the [partial import sample](../docs/phase6-student-check.csv) once on a disposable dataset. Expect one success and a failure on row 3. Upload only corrected records. No emails are sent during import. The sample addresses cannot receive invitations.
+7. For an active account with no password, confirm Send invitation. Check POST /auth/invitations/{userId} for 201. Finish password setup in a separate private browser session. Refresh and reopen the profile. The invitation action should disappear.
+8. Check the mobile table, keyboard navigation, role restrictions and the updated administrator dashboard.
 
 ## Component preview checks
 

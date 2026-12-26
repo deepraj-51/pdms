@@ -1,9 +1,15 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { endSession, useSession, type Account } from '@/stores/session'
 import { AppRoutes } from './AppRoutes'
 import { portals } from './portals'
+
+// Router tests isolate the route boundary. Dashboard tests exercise real queries with a test adapter.
+vi.mock('@/features/dashboard/AdminDashboard', () => ({
+  default: () => <h1>Placement dashboard</h1>,
+}))
+vi.mock('@/features/students/Students', () => ({ default: () => <h1>Students</h1> }))
 
 const roles = Object.keys(portals) as (keyof typeof portals)[]
 
@@ -34,19 +40,20 @@ test.each(['/admin/students', '/student/dashboard', '/recruiter/drives', '/accou
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-test.each(roles)('%s receives the correct home and only its own navigation', role => {
+test.each(roles)('%s receives the correct home and only its own navigation', async role => {
   visit('/', role)
   const portal = portals[role]
   expect(screen.getByTestId('path').textContent).toBe(portal.base + '/dashboard')
+  expect(await screen.findByRole('heading', { name: role === 'TPO_ADMIN' ? 'Placement dashboard' : portal.name })).toBeTruthy()
   const nav = within(screen.getByRole('navigation'))
   expect(nav.getAllByRole('link').map(link => link.getAttribute('href')))
     .toEqual(portal.pages.map(page => portal.base + '/' + page.path))
   expect(nav.getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current')).toBe('page')
   const first = portal.pages[1]!
   fireEvent.click(nav.getByRole('link', { name: first.title }))
-  expect(screen.getByRole('heading', { name: first.title })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: first.title })).toBeTruthy()
   expect(nav.getByRole('link', { name: first.title }).getAttribute('aria-current')).toBe('page')
-  fireEvent.click(screen.getByText('Back to dashboard'))
+  fireEvent.click(nav.getByRole('link', { name: 'Dashboard' }))
   expect(screen.getByTestId('path').textContent).toBe(portal.base + '/dashboard')
 })
 
@@ -92,6 +99,11 @@ test('account menu supports Escape, password cancellation and logout', () => {
   fireEvent.click(screen.getByText('Sign out'))
   expect(screen.getByTestId('path').textContent).toBe('/')
   expect(screen.queryByRole('navigation')).toBeNull()
+})
+
+test.each(['/admin/branches', '/admin/students'])('student cannot access %s', path => {
+  visit(path, 'STUDENT')
+  expect(screen.getByRole('heading', { name: 'Access denied' })).toBeTruthy()
 })
 
 test('unknown paths show a recoverable 404', () => {
