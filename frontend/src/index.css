@@ -1,1 +1,54 @@
 @import "tailwindcss";
+
+:root {
+  --background: #f6f7fb;
+  --foreground: #17203b;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --primary: #5046db;
+  --primary-foreground: white;
+  --secondary: #eeedff;
+  --secondary-foreground: #4338bc;
+  --muted: #f5f6fa;
+  --muted-foreground: #59667f;
+  --destructive: #c42a43;
+  --border: #dfe3ed;
+  --input: #c8cfdd;
+  --ring: #6256ed;
+  --radius: 0.625rem;
+  --accent: var(--secondary);
+  --accent-foreground: var(--secondary-foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+}
+
+@theme inline {
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+  button:enabled, select:enabled { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
