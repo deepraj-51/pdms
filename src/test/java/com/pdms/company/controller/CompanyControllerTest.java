@@ -34,13 +34,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CompanyControllerTest {
     private static final String URL = "/api/v1/companies";
     private final String name = "Example " + UUID.randomUUID();
-    private final RequestPostProcessor admin = user("admin").roles("TPO_ADMIN");
+    private final String actor = UUID.randomUUID() + "@example.invalid";
+    private final RequestPostProcessor admin = user(actor).roles("TPO_ADMIN");
     @Autowired private JdbcTemplate db;
     @Autowired private ObjectMapper mapper;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
+        db.update("INSERT INTO users(email,role) VALUES (?, 'TPO_ADMIN')", actor);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
@@ -70,6 +72,10 @@ class CompanyControllerTest {
                         .content(mapper.writeValueAsString(Map.of("name", name + " Ltd"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value(name + " Ltd"))
                 .andExpect(jsonPath("$.website").doesNotExist());
+        assertEquals(java.util.List.of("COMPANY_CREATED", "COMPANY_UPDATED"), db.queryForList("""
+                SELECT action FROM audit_logs a JOIN users u ON u.id=a.user_id
+                WHERE a.entity_type='COMPANY' AND a.entity_id=? AND u.email=? ORDER BY a.id
+                """, String.class, id, actor));
         assertTrue(db.queryForObject("SELECT name = ? AND website IS NULL FROM companies WHERE id = ?",
                 Boolean.class, name + " Ltd", id));
     }

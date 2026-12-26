@@ -1,0 +1,955 @@
+{
+  "info": {
+    "name": "PDMS – Audit Log Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Read-only. Set local adminToken, studentToken, recruiterToken without Bearer. Run in order. First request captures a real authenticated event. Requires one recorded user event. See docs/AUDIT_LOG_MANAGEMENT.md."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "recruiterToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Capture latest user event",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?actorType=USER&size=1",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Capture latest user event\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.content).to.have.length(1);",
+              "    const a = data.content[0];",
+              "    pm.expect(a.actorType).to.equal(\"USER\");",
+              "    pm.expect(a).not.to.have.property(\"details\");",
+              "    Object.entries({auditId:a.id,auditActor:a.actorId,auditAction:a.action,auditType:a.entityType,auditEntity:a.entityId,",
+              "      auditDate:new Date(Date.parse(a.createdAt)+330*60000).toISOString().slice(0,10)}).forEach(([k,v])=>pm.collectionVariables.set(k,String(v)));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Read event details",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/{{auditId}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Read event details\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(String(data.id)).to.equal(get(\"auditId\"));",
+              "    pm.expect(data.action).to.equal(get(\"auditAction\"));",
+              "    pm.expect(JSON.stringify(data.details || {})).not.to.match(/\"(password|passwordHash|tokenHash|resetToken|jwt|accessToken|email|fullName|rollNo|remarks|instructions)\"\\s*:/i);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Filter options",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/options",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Filter options\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.actions).to.include(get(\"auditAction\"));",
+              "    pm.expect(data.entityTypes).to.include(get(\"auditType\"));",
+              "    pm.expect(data.actorTypes).to.include.members([\"USER\",\"SYSTEM\",\"UNKNOWN\",\"ANONYMOUS\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. History",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?entityType={{auditType}}&entityId={{auditEntity}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"History\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.totalElements).to.be.greaterThan(0);",
+              "    pm.expect(data.content.every(x=>String(x.entityId)===get(\"auditEntity\") && x.entityType===get(\"auditType\"))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Actor",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?actorId={{auditActor}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Actor\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.totalElements).to.be.greaterThan(0);",
+              "    pm.expect(data.content.every(x=>String(x.actorId)===get(\"auditActor\"))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Action",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?action={{auditAction}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Action\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.totalElements).to.be.greaterThan(0);",
+              "    pm.expect(data.content.every(x=>x.action===get(\"auditAction\"))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Search",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?search={{auditAction}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Search\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.totalElements).to.be.greaterThan(0);",
+              "    pm.expect(data.content.every(x=>x.action.includes(get(\"auditAction\")) || (x.actorEmail || \"\").toUpperCase().includes(get(\"auditAction\")))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Combined",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?entityType={{auditType}}&entityId={{auditEntity}}&actorId={{auditActor}}&action={{auditAction}}&fromDate={{auditDate}}&toDate={{auditDate}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Combined\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.totalElements).to.be.greaterThan(0);",
+              "    pm.expect(data.content.every(x=>x.action===get(\"auditAction\") && String(x.actorId)===get(\"auditActor\") && String(x.entityId)===get(\"auditEntity\") && new Date(Date.parse(x.createdAt)+330*60000).toISOString().slice(0,10)===get(\"auditDate\"))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. ANONYMOUS activity",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?actorType=ANONYMOUS",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"ANONYMOUS activity\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.content.every(x=>x.actorType===\"ANONYMOUS\" && x.actorId==null)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. SYSTEM activity",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?actorType=SYSTEM",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"SYSTEM activity\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.content.every(x=>x.actorType===\"SYSTEM\" && x.actorId==null)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. UNKNOWN activity",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?actorType=UNKNOWN",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"UNKNOWN activity\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.content.every(x=>x.actorType===\"UNKNOWN\" && x.actorId==null)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Oldest first",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?direction=asc&size=5",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Oldest first\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.content.length).to.be.at.most(5);",
+              "    data.content.slice(1).forEach((row,i)=>pm.expect(Date.parse(row.createdAt)).to.be.at.least(Date.parse(data.content[i].createdAt)));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Second page",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?page=1&size=1",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Second page\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.page).to.equal(1); pm.expect(data.size).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Invalid size",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?size=101",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid size\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Missing entity type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?entityId=1",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Missing entity type\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Invalid actor",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?actorId=0",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid actor\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Invalid actor type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?actorType=ADMIN",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid actor type\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Invalid direction",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?direction=reverse",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid direction\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. Inverted dates",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs?fromDate=2026-02-01&toDate=2026-01-01",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Inverted dates\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20. Missing audit event",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/0",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Missing audit event\", function () {",
+              "    pm.response.to.have.status(404);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21. student list denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"student list denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22. student detail denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/{{auditId}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"student detail denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23. student options denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/options",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"student options denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24. recruiter list denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{recruiterToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"recruiter list denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25. recruiter detail denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/{{auditId}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{recruiterToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"recruiter detail denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26. recruiter options denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/options",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{recruiterToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"recruiter options denied\", function () {",
+              "    pm.response.to.have.status(403);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27. Anonymous list denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Anonymous list denied\", function () {",
+              "    pm.response.to.have.status(401);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28. Anonymous detail denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/{{auditId}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Anonymous detail denied\", function () {",
+              "    pm.response.to.have.status(401);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29. Anonymous options denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/audit-logs/options",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Anonymous options denied\", function () {",
+              "    pm.response.to.have.status(401);",
+              "    const data = pm.response.json();",
+              "    const get = key => pm.collectionVariables.get(key);",
+              "    pm.expect(data.status).to.equal(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

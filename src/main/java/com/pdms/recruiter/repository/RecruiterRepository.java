@@ -22,6 +22,9 @@ public interface RecruiterRepository extends JpaRepository<RecruiterProfile, Lon
     @EntityGraph(attributePaths = {"user", "company"})
     Optional<RecruiterProfile> findByUser_Id(Long userId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<RecruiterProfile> findForUpdateById(Long id);
+
     boolean existsByUser_Id(Long userId);
 
     @Override

@@ -1,5 +1,6 @@
 package com.pdms.recruiter.service;
 
+import com.pdms.audit.service.DirectoryAuditService;
 import com.pdms.common.dto.PageResponse;
 import com.pdms.common.exception.BadRequestException;
 import com.pdms.common.exception.ConflictException;
@@ -25,9 +26,11 @@ public class RecruiterService {
     private final UserRepository users;
     private final CompanyRepository companies;
     private final CurrentUserService currentUser;
+    private final DirectoryAuditService audit;
 
     public RecruiterService(RecruiterRepository recruiters, UserRepository users,
-                            CompanyRepository companies, CurrentUserService currentUser) {
+                            CompanyRepository companies, CurrentUserService currentUser, DirectoryAuditService audit) {
+        this.audit = audit;
         this.recruiters = recruiters;
         this.users = users;
         this.companies = companies;
@@ -48,7 +51,9 @@ public class RecruiterService {
             throw new ConflictException("A recruiter profile already exists for this user");
         }
         var profile = RecruiterProfile.create(user, company(request.companyId()), request.designation());
-        return RecruiterResponse.from(recruiters.saveAndFlush(profile));
+        var created = RecruiterResponse.from(recruiters.saveAndFlush(profile));
+        audit.recruiter(null, created);
+        return created;
     }
 
     public RecruiterResponse getRecruiterById(Long id) {
@@ -78,7 +83,9 @@ public class RecruiterService {
 
     @Transactional
     public RecruiterResponse updateRecruiter(Long id, UpdateRecruiterRequest request) {
-        var profile = profile(id);
+        var profile = recruiters.findForUpdateById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Recruiter profile not found"));
+        var before = RecruiterResponse.from(profile);
         Company target = profile.getCompany();
         if (!target.getId().equals(request.companyId())) {
             if (recruiters.hasDriveAssignments(id)) {
@@ -87,7 +94,9 @@ public class RecruiterService {
             target = company(request.companyId());
         }
         profile.update(target, request.designation());
-        return RecruiterResponse.from(profile);
+        var updated = RecruiterResponse.from(profile);
+        audit.recruiter(before, updated);
+        return updated;
     }
 
     private RecruiterProfile profile(Long id) {

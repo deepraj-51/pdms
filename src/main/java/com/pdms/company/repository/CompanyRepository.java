@@ -13,5 +13,8 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     @Query(value = "SELECT id FROM companies WHERE lower(btrim(name)) = lower(btrim(:name))", nativeQuery = true)
     Optional<Long> findIdByNormalizedName(@Param("name") String name);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<Company> findForUpdateById(Long id);
+
     Page<Company> findByNameContainingIgnoreCase(String name, Pageable pageable);
 }

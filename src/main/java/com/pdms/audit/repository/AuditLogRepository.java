@@ -11,6 +11,13 @@ public class AuditLogRepository {
         this.jdbc = jdbc;
     }
 
+    public void directoryChange(long actor, String type, long id, String action, String details) {
+        jdbc.update("""
+                INSERT INTO audit_logs(user_id, entity_type, entity_id, action, details)
+                VALUES (?, ?, ?, ?, CAST(? AS jsonb))
+                """, actor, type, id, action, details);
+    }
+
     public void accountEvent(Long actor, long target, String action) {
         jdbc.update("""
                 INSERT INTO audit_logs(user_id, action, entity_type, entity_id)

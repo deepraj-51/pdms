@@ -100,6 +100,10 @@ class RecruiterControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.companyName").value("Beta" + key))
                 .andExpect(jsonPath("$.designation").doesNotExist());
         entities.flush();
+        assertEquals(java.util.List.of("RECRUITER_CREATED","RECRUITER_UPDATED"), db.queryForList("""
+                SELECT action FROM audit_logs WHERE entity_type='RECRUITER' AND entity_id=? AND user_id=?
+                AND NOT (details->'updated' ?? 'email') ORDER BY id
+                """, String.class, id, admin.getId()));
         assertTrue(db.queryForObject("""
                 SELECT user_id = ? AND company_id = ? AND designation IS NULL
                 FROM recruiter_profiles WHERE id = ?
