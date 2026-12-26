@@ -1,0 +1,16 @@
+package com.pdms.user.dto;
+
+import com.pdms.user.entity.Role;
+import com.pdms.user.entity.User;
+import jakarta.validation.constraints.NotNull;
+import java.time.OffsetDateTime;
+
+public record AccountResponse(Long id, String email, Role role, boolean active, boolean passwordConfigured,
+                              OffsetDateTime createdAt) {
+    public static AccountResponse from(User user) {
+        return new AccountResponse(user.getId(), user.getEmail(), user.getRole(), user.isActive(),
+                user.getPasswordHash() != null, user.getCreatedAt());
+    }
+
+    public record Status(@NotNull Boolean active) {}
+}

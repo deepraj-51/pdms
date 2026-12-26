@@ -25,6 +25,24 @@ public class User {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Column(nullable = false, name = "token_version")
+    private long tokenVersion;
+
+    public long getTokenVersion() { return tokenVersion; }
+
+    public void replacePassword(String encoded) {
+        passwordHash = encoded;
+        passwordSetAt = OffsetDateTime.now(java.time.ZoneOffset.UTC);
+        tokenVersion++;
+    }
+
+    public void changeStatus(boolean enabled) {
+        if (active != enabled) {
+            active = enabled;
+            tokenVersion++;
+        }
+    }
+
     @Column(name = "password_set_at")
     private OffsetDateTime passwordSetAt;
 

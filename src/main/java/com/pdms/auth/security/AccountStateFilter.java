@@ -39,6 +39,10 @@ final class AccountStateFilter extends OncePerRequestFilter {
                 problems.write(request,response,HttpStatus.FORBIDDEN,"Account access denied");
                 return;
             }
+            if (!Long.valueOf(state.getTokenVersion()).equals(token.getToken().getClaim("tokenVersion"))) {
+                problems.write(request,response,HttpStatus.UNAUTHORIZED,"Session expired. Please sign in again.");
+                return;
+            }
             request.setAttribute(UserRepository.AccountState.class.getName(),state);
         }
         chain.doFilter(request,response);

@@ -66,6 +66,9 @@ app:
     # Count student records only, excluding the CSV header.
     max-rows: ${STUDENT_IMPORT_MAX_ROWS:1000}
 
+  recovery:
+    lifetime: ${PASSWORD_RESET_LIFETIME:15m}
+    url: ${PASSWORD_RESET_URL:}
   invitation:
     from: ${SMTP_FROM:}
     setup-url: ${INVITATION_SETUP_URL:}

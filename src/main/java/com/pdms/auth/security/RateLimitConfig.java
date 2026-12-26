@@ -32,6 +32,9 @@ public class RateLimitConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new Attempts(5,false)).addPathPatterns("/api/v1/auth/forgot-password");
+        registry.addInterceptor(new Attempts(5,false)).addPathPatterns("/api/v1/auth/reset-password");
+        registry.addInterceptor(new Attempts(5,false)).addPathPatterns("/api/v1/auth/change-password");
         registry.addInterceptor(new Attempts(login,false)).addPathPatterns("/api/v1/auth/login");
         registry.addInterceptor(new Attempts(setup,false)).addPathPatterns("/api/v1/auth/setup-password");
         registry.addInterceptor(new Attempts(invitations,true)).addPathPatterns("/api/v1/auth/invitations/{userId}");
@@ -49,8 +52,9 @@ public class RateLimitConfig implements WebMvcConfigurer {
 
         @Override
         public boolean preHandle(HttpServletRequest req,HttpServletResponse res,Object handler) throws IOException {
-            if (!"POST".equals(req.getMethod())) return true;
-            String key = req.getRemoteAddr();
+            boolean change = "PUT".equals(req.getMethod());
+            if (!change && !"POST".equals(req.getMethod())) return true;
+            String key = change ? SecurityContextHolder.getContext().getAuthentication().getName() : req.getRemoteAddr();
             if (invitation) {
                 var auth = SecurityContextHolder.getContext().getAuthentication();
                 if (auth.getAuthorities().stream().noneMatch(a -> "ROLE_TPO_ADMIN".equals(a.getAuthority()))) return true;

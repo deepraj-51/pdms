@@ -1,0 +1,1777 @@
+{
+  "info": {
+    "name": "PDMS – Password and Account Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run manually in order with an isolated local environment. Real changes to a dedicated test student. Pause for email at request 9. Read docs/PASSWORD_ACCOUNT_MANAGEMENT.md before starting."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 – Confirm identity and request email",
+      "item": [
+        {
+          "name": "1. Admin identity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "",
+                  "[\"studentId\",\"verifiedStudent\",\"resetToken\",\"studentToken\",\"resetJwt\",\"changedJwt\"].forEach(k => pm.environment.unset(k));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin identity\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.eql(\"TPO_ADMIN\");",
+                  "    pm.environment.set(\"adminId\",String(data.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Student login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":read(\"studentEmail\"),\"password\":read(\"currentPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student login\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.eql(\"STUDENT\");",
+                  "    pm.environment.set(\"studentToken\",data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Confirm dedicated student",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"studentToken\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Confirm dedicated student\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.eql(\"STUDENT\");",
+                  "    pm.expect(data.email.toLowerCase()).to.eql(pm.environment.get(\"studentEmail\").trim().toLowerCase());",
+                  "    pm.environment.set(\"studentId\",String(data.id));",
+                  "    pm.environment.set(\"verifiedStudent\",data.email.toLowerCase());",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Filter configured active students",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users?role=STUDENT&passwordConfigured=true&active=true&size=10&sortBy=email&direction=asc",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Filter configured active students\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.content.length).to.be.greaterThan(0);",
+                  "    data.content.forEach(u => {",
+                  "        pm.expect(u.active && u.passwordConfigured && u.role===\"STUDENT\").to.eql(true);",
+                  "        pm.expect(u).not.to.have.property(\"passwordHash\");",
+                  "        pm.expect(u).not.to.have.property(\"tokenVersion\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Student listing denied",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"studentToken\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student listing denied\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Invalid sort",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users?sortBy=passwordHash",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid sort\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Anonymous change denied",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/auth/change-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Anonymous change denied\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Unknown email",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":\"unregistered@example.invalid\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unknown email\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    const data = pm.response.json();",
+                  "    pm.environment.set(\"genericReply\",data.message);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Request recovery and pause for email",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":read(\"studentEmail\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request recovery and pause for email\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.message).to.eql(pm.environment.get(\"genericReply\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 – Paste resetToken locally before continuing",
+      "item": [
+        {
+          "name": "10. Weak reset password denied",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/reset-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"token\":read(\"resetToken\"),\"newPassword\":\"short\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Weak reset password denied\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Reset password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/reset-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"token\":read(\"resetToken\"),\"newPassword\":read(\"resetPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reset password\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.eql(\"\");",
+                  "    ",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Replay rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/reset-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"token\":read(\"resetToken\"),\"newPassword\":read(\"finalPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Replay rejected\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Original JWT rejected",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"studentToken\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Original JWT rejected\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. Old password denied",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":read(\"studentEmail\"),\"password\":read(\"currentPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Old password denied\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. Login after recovery",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":read(\"studentEmail\"),\"password\":read(\"resetPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login after recovery\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.eql(\"STUDENT\");",
+                  "    pm.environment.set(\"resetJwt\",data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. Wrong current password",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/auth/change-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{resetJwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"resetJwt\");",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"currentPassword\":read(\"currentPassword\"),\"newPassword\":read(\"finalPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Wrong current password\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. Reusing current password denied",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/auth/change-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{resetJwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"resetJwt\");",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"currentPassword\":read(\"resetPassword\"),\"newPassword\":read(\"resetPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reusing current password denied\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. Change password",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/auth/change-password",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{resetJwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"resetJwt\");",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"currentPassword\":read(\"resetPassword\"),\"newPassword\":read(\"finalPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Change password\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.eql(\"\");",
+                  "    ",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. Session before change rejected",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{resetJwt}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"resetJwt\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Session before change rejected\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20. Login after change",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":read(\"studentEmail\"),\"password\":read(\"finalPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login after change\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.eql(\"STUDENT\");",
+                  "    pm.environment.set(\"changedJwt\",data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 – Temporary suspension and restoration",
+      "item": [
+        {
+          "name": "21. Student status change denied",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/users/{{studentId}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{changedJwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"changedJwt\");",
+                  "if (String(pm.variables.get(\"studentId\")) !== String(read(\"studentId\")) || read(\"verifiedStudent\") !== read(\"studentEmail\").trim().toLowerCase()) pm.execution.skipRequest();",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"active\":false}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student status change denied\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22. Admin self suspension denied",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/users/{{adminId}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "",
+                  "if (String(pm.variables.get(\"adminId\")) !== String(read(\"adminId\"))) pm.execution.skipRequest();",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"active\":false}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin self suspension denied\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23. Missing status",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/users/{{studentId}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "if (String(pm.variables.get(\"studentId\")) !== String(read(\"studentId\")) || read(\"verifiedStudent\") !== read(\"studentEmail\").trim().toLowerCase()) pm.execution.skipRequest();",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing status\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24. Deactivate",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/users/{{studentId}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "if (String(pm.variables.get(\"studentId\")) !== String(read(\"studentId\")) || read(\"verifiedStudent\") !== read(\"studentEmail\").trim().toLowerCase()) pm.execution.skipRequest();",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"active\":false}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deactivate\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.active).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25. Repeat deactivation",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/users/{{studentId}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "if (String(pm.variables.get(\"studentId\")) !== String(read(\"studentId\")) || read(\"verifiedStudent\") !== read(\"studentEmail\").trim().toLowerCase()) pm.execution.skipRequest();",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"active\":false}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Repeat deactivation\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.active).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26. Disabled JWT denied",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{changedJwt}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"changedJwt\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Disabled JWT denied\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27. Disabled login denied",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":read(\"studentEmail\"),\"password\":read(\"finalPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Disabled login denied\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28. Reactivate",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/users/{{studentId}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"adminToken\");",
+                  "if (String(pm.variables.get(\"studentId\")) !== String(read(\"studentId\")) || read(\"verifiedStudent\") !== read(\"studentEmail\").trim().toLowerCase()) pm.execution.skipRequest();",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"active\":true}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reactivate\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.active).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29. Old session stays invalid",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{changedJwt}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"changedJwt\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Old session stays invalid\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30. Login after reactivation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "",
+                  "",
+                  "",
+                  "pm.variables.set(\"payload\", JSON.stringify({\"email\":read(\"studentEmail\"),\"password\":read(\"finalPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login after reactivation\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.eql(\"STUDENT\");",
+                  "    pm.environment.set(\"restoredJwt\",data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31. Restored student identity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{restoredJwt}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function read(key) {",
+                  "    const value = pm.environment.get(key);",
+                  "    if (!value) { pm.execution.skipRequest(); throw new Error(\"Missing \" + key); }",
+                  "    return value;",
+                  "}",
+                  "if (pm.variables.get(\"baseUrl\") !== \"http://localhost:8080\") pm.execution.skipRequest();",
+                  "read(\"restoredJwt\");",
+                  "",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Restored student identity\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(String(data.id)).to.eql(pm.environment.get(\"studentId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

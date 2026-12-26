@@ -2,6 +2,7 @@
 package com.pdms.auth.service;
 
 import org.springframework.security.core.Authentication;
+import com.pdms.auth.security.CustomUserDetailsService.AccountPrincipal;
 import org.springframework.security.core.GrantedAuthority;
 
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -43,6 +44,8 @@ public class JwtService {
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(EXPIRATION_SECONDS))
                 .claim("authorities", authorities)
+                .claim("tokenVersion", authentication.getPrincipal() instanceof AccountPrincipal account
+                        ? account.version() : 0L)
                 .build();
 
         JwsHeader header = JwsHeader

@@ -33,11 +33,19 @@ public class CustomUserDetailsService implements UserDetailsService {
             );
         }
 
-        return org.springframework.security.core.userdetails.User
-                .withUsername(user.getEmail())
-                .password(user.getPasswordHash())
-                .roles(user.getRole().name())
-                .disabled(!user.isActive())
-                .build();
+        return new AccountPrincipal(user);
+    }
+
+    // Snapshot the version alongside the hash that the authentication provider verifies.
+    public static final class AccountPrincipal extends org.springframework.security.core.userdetails.User {
+        private final long version;
+
+        AccountPrincipal(User user) {
+            super(user.getEmail(), user.getPasswordHash(), user.isActive(), true, true, true,
+                    org.springframework.security.core.authority.AuthorityUtils.createAuthorityList("ROLE_" + user.getRole()));
+            version = user.getTokenVersion();
+        }
+
+        public long version() { return version; }
     }
 }

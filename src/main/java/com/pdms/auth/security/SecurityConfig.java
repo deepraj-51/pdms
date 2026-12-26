@@ -76,7 +76,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,"/actuator/health","/actuator/health/readiness",
                                 "/actuator/health/liveness").permitAll()
                         .requestMatchers("/actuator/**").hasRole("TPO_ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/setup-password").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/setup-password",
+                                "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
                         .anyRequest().authenticated()
                 )
 
