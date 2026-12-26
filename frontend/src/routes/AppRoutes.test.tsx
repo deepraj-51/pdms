@@ -101,8 +101,13 @@ test('account menu supports Escape, password cancellation and logout', () => {
   expect(screen.queryByRole('navigation')).toBeNull()
 })
 
-test.each(['/admin/branches', '/admin/students'])('student cannot access %s', path => {
+test.each(['/admin/branches', '/admin/students', '/admin/companies', '/admin/recruiters'])('student cannot access %s', path => {
   visit(path, 'STUDENT')
+  expect(screen.getByRole('heading', { name: 'Access denied' })).toBeTruthy()
+})
+
+test.each(['/admin/companies', '/admin/recruiters'])('recruiter cannot manage the admin directory at %s', path => {
+  visit(path, 'COMPANY_RECRUITER')
   expect(screen.getByRole('heading', { name: 'Access denied' })).toBeTruthy()
 })
 

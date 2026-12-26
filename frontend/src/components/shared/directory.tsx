@@ -41,9 +41,9 @@ export function useDirectory(sortBy: string) {
   }
 }
 
-export function FilterBar({ placeholder, sort, apply, refresh, fetching, children }: {
+export function FilterBar({ placeholder, sort, apply, refresh, fetching, children, maxSearch = 120, onClear }: {
   placeholder: string; sort: Record<string, string>; apply: (params: Filters) => void
-  refresh: () => void; fetching: boolean; children: ReactNode
+  refresh: () => void; fetching: boolean; children?: ReactNode; maxSearch?: number; onClear?: () => void
 }) {
   return (
     <form className="flex flex-wrap items-center gap-3 border-b p-4 [&_select]:w-auto [&_select]:max-w-full"
@@ -55,10 +55,13 @@ export function FilterBar({ placeholder, sort, apply, refresh, fetching, childre
         })
         apply(next)
       }}
-      onReset={() => apply({ page: 0, size: 10, sortBy: Object.keys(sort)[0]!, direction: 'asc' })}>
+      onReset={() => {
+        apply({ page: 0, size: 10, sortBy: Object.keys(sort)[0]!, direction: 'asc' })
+        onClear?.()
+      }}>
       <div className="relative min-w-44 flex-1 [&_input]:pl-9">
         <Search className="absolute left-3 top-3 text-muted-foreground" size={16} />
-        <Input name="search" type="search" maxLength={120} placeholder={placeholder} aria-label={placeholder} />
+        <Input name="search" type="search" maxLength={maxSearch} placeholder={placeholder} aria-label={placeholder} />
       </div>
       {children}
       <Select name="sortBy" aria-label="Sort by">

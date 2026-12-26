@@ -12,9 +12,12 @@ import { home, portalFor, portals, type Portal } from './portals'
 const AdminDashboard = lazy(() => import('@/features/dashboard/AdminDashboard'))
 const Branches = lazy(() => import('@/features/branches/Branches'))
 const Students = lazy(() => import('@/features/students/Students'))
+const Companies = lazy(() => import('@/features/companies/Companies'))
+const Recruiters = lazy(() => import('@/features/recruiters/Recruiters'))
 
 const adminPages: Record<string, React.ComponentType | undefined> = {
   dashboard: AdminDashboard, branches: Branches, students: Students,
+  companies: Companies, recruiters: Recruiters,
 }
 
 function RequireSession() {

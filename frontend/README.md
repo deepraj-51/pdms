@@ -54,7 +54,7 @@ Password setup, reset and change require at least 12 Unicode code points and at 
 | COMPANY_RECRUITER | /recruiter/dashboard | Company, assigned drives, applicants, rounds and offers |
 
 1. From a signed-out tab, open /admin/students. Expect the sign-in page. After login verify the role landing page. Accounts missing a profile and volunteers stay on /account without the role sidebar.
-2. Collapse the sidebar and select an icon. Check the highlighted destination. The administrator dashboard, Branches and Students are connected to the API. Other business sections and the student and recruiter dashboards remain navigation previews.
+2. Collapse the sidebar and select an icon. Check the highlighted destination. The administrator dashboard, Branches, Students, Companies and Recruiters are connected to the API. Other business sections and the student and recruiter dashboards remain navigation previews.
 3. Open the avatar menu. Try Escape, My account, Refresh account and Change password. Cancel to return to the account.
 4. In a fresh tab sign in as an administrator, click Students and sign out from the avatar menu while on Students. In that same tab sign in as a student and use browser Back once. The saved admin dashboard path should lead to /unauthorized with a 403 message. Return home opens the student dashboard. A full page reload clears memory and exercises the signed-out guard instead.
 5. Try /missing to see the 404 page. Unknown routes and role denials are client-side pages. They do not imply an HTTP error from Spring.
@@ -93,6 +93,19 @@ Use a local administrator and disposable records. Navigate through the sidebar t
 6. Use Import CSV and download the template. With PH6 active, try the [partial import sample](../docs/phase6-student-check.csv) once on a disposable dataset. Expect one success and a failure on row 3. Upload only corrected records. No emails are sent during import. The sample addresses cannot receive invitations.
 7. For an active account with no password, confirm Send invitation. Check POST /auth/invitations/{userId} for 201. Finish password setup in a separate private browser session. Refresh and reopen the profile. The invitation action should disappear.
 8. Check the mobile table, keyboard navigation, role restrictions and the updated administrator dashboard.
+
+## Company and recruiter browser checks
+
+Sign in as a local administrator. Use the sidebar to keep your session. Changes persist in the selected database. Use a test company and a dedicated inbox for real invitations.
+
+1. Open Companies and add a company with a unique name and optional HTTP or HTTPS website. Check an invalid scheme and a duplicate name. Search by name and select Apply. Open Manage, rename the company, clear the website and save. Check the updated row.
+2. Select Recruiters beside the company. The URL includes companyId and the list is scoped to that company. Add recruiter starts with that company selected. Reset returns to all companies.
+3. Choose New account and enter an unused email and optional designation. In Network verify POST /api/v1/users with role COMPANY_RECRUITER, followed by POST /api/v1/recruiters. The second request links userId to companyId. No email is sent automatically.
+4. For Existing account choose an active unlinked recruiter by email. Confirm the identity before linking. Only the profile is created. If the profile request fails after account creation, correct the issue and retry with the retained account or use this picker later.
+5. Search by email, company or designation and use Apply. Try sorting and pagination. Change the designation. A recruiter without drive assignments can move companies. A transfer for an assigned recruiter returns 409 and leaves their company unchanged.
+6. On an eligible profile choose Send invitation. Cancel first and confirm no POST is sent. Reopen, check the recipient and select Send email. Expect 201 on POST /api/v1/auth/invitations/{userId}. Only the latest code works.
+7. In a private browser window open /setup-password, enter the emailed code, set a password and sign in. Verify /recruiter/dashboard. Reopen the profile as administrator. Password configured should replace the invitation action. Disabled accounts cannot be invited.
+8. Check the company and recruiter lists at phone width. Names and emails open details directly. Check that student and recruiter roles have no administrator directory links.
 
 ## Component preview checks
 
