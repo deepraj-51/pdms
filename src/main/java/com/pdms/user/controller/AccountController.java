@@ -21,7 +21,7 @@ public class AccountController {
         this.accounts = accounts;
     }
 
-    @Operation(tags = "Users and accounts", summary = "Filter users by role, status and password setup")
+    @Operation(tags = "Users and accounts", summary = "Filter users by role, status, profile and password setup")
     @GetMapping
     public PageResponse<AccountResponse> list(@Valid @ParameterObject @ModelAttribute AccountSearchRequest request) {
         return accounts.list(request);

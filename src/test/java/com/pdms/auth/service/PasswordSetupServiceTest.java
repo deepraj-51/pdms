@@ -40,12 +40,22 @@ class PasswordSetupServiceTest {
 
     private final String email = UUID.randomUUID() + "@example.invalid";
     private Long id;
+    private Long branch;
+
+    @Test
+    void missingProfilePreventsRedemption() {
+        jdbc.update("delete from students where user_id=?", id);
+        assertThrows(com.pdms.common.exception.BadRequestException.class, () -> setup.setupPassword(request));
+        org.junit.jupiter.api.Assertions.assertNull(jdbc.queryForObject(
+                "select password_hash from users where id=?", String.class, id));
+    }
     private SetupPasswordRequest request;
 
     // Separate committed transactions let competing requests see the same invitation.
     @BeforeEach
     void invite() {
         id = users.save(User.createInvitedUser(email, Role.STUDENT)).getId();
+        branch = com.pdms.ProfileFixture.student(jdbc, id);
         request = new SetupPasswordRequest(invitations.createInvitation(id).token(), UUID.randomUUID().toString());
     }
 
@@ -53,6 +63,7 @@ class PasswordSetupServiceTest {
     void removeTestAccount() {
         transactions.executeWithoutResult(status -> {
             jdbc.update("delete from invitation_tokens where user_id = ?", id);
+            com.pdms.ProfileFixture.remove(jdbc, id, branch);
             jdbc.update("delete from users where id = ? and email = ?", id, email);
         });
     }

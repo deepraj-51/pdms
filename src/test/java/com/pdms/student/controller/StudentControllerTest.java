@@ -91,6 +91,17 @@ class StudentControllerTest {
                 .andExpect(jsonPath("$.cgpa").value(8.75))
                 .andExpect(jsonPath("$.backlogs").value(1))
                 .andExpect(jsonPath("$.verified").value(false))
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.userId").value(org.hamcrest.Matchers.is(target.getId()), Long.class))
+                .andExpect(jsonPath("$.passwordHash").doesNotHaveJsonPath());
+
+        mvc.perform(get(URL + "/me").with(user(email).roles("STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rollNo").value(roll))
+                .andExpect(jsonPath("$.active").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.passwordConfigured").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.email").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.userId").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.user").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.passwordHash").doesNotHaveJsonPath());
     }
@@ -183,6 +194,10 @@ class StudentControllerTest {
         mvc.perform(adminPost(profile(target.getId(), "10.00")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.userId").isNumber())
+                .andExpect(jsonPath("$.email").isString())
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.passwordConfigured").value(false))
                 .andExpect(jsonPath("$.verified").value(false))
                 .andExpect(jsonPath("$.branchName").value("Test Branch"));
 

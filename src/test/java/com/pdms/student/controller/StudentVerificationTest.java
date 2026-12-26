@@ -1,6 +1,6 @@
 package com.pdms.student.controller;
 
-import com.pdms.student.dto.StudentResponse;
+import com.pdms.student.dto.AdminStudentResponse;
 import com.pdms.user.entity.Role;
 import com.pdms.user.entity.User;
 import com.pdms.user.repository.UserRepository;
@@ -66,8 +66,8 @@ class StudentVerificationTest {
                 .andExpect(jsonPath("$.verified").value(true))
                 .andExpect(jsonPath("$.verifiedAt").exists())
                 .andReturn();
-        StudentResponse response = mapper.readValue(result.getResponse().getContentAsByteArray(),
-                StudentResponse.class);
+        AdminStudentResponse response = mapper.readValue(result.getResponse().getContentAsByteArray(),
+                AdminStudentResponse.class);
         assertEquals(id, response.id());
         entities.flush();
         entities.clear(); // A repeat request must reload the student from PostgreSQL.

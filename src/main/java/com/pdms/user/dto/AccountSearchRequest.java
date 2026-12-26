@@ -5,7 +5,7 @@ import jakarta.validation.constraints.*;
 import java.util.Locale;
 
 public record AccountSearchRequest(@Min(0) Integer page, @Min(1) @Max(100) Integer size,
-        @Size(max=255) String search, Role role, Boolean active, Boolean passwordConfigured,
+        @Size(max=255) String search, Role role, Boolean active, Boolean passwordConfigured, Boolean profileConfigured,
         @Pattern(regexp="id|email|role|active|createdAt") String sortBy,
         @Pattern(regexp="asc|desc") String direction) {
     public AccountSearchRequest {

@@ -30,8 +30,18 @@ class InvitationServiceTest {
     @Autowired private UserRepository users;
     @Autowired private EntityManager entityManager;
 
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate db;
+
+    @Test
+    void incompleteProfilesCannotBeInvited() {
+        Long id = users.save(User.createInvitedUser(UUID.randomUUID() + "@example.invalid", Role.COMPANY_RECRUITER)).getId();
+        assertThrows(ConflictException.class, () -> invitations.createInvitation(id));
+    }
+
     private Long newAccount() {
-        return users.save(User.createInvitedUser(UUID.randomUUID() + "@example.com", Role.STUDENT)).getId();
+        Long id = users.save(User.createInvitedUser(UUID.randomUUID() + "@example.com", Role.STUDENT)).getId();
+        com.pdms.ProfileFixture.student(db, id);
+        return id;
     }
 
     @Test

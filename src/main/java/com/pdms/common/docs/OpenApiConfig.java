@@ -87,6 +87,11 @@ public class OpenApiConfig {
                     }
                 }
                 switch (key) {
+                    case "role" -> {
+                        if (name.equals("CreateUserRequest")) {
+                            field.setEnum(List.of("STUDENT", "TPO_ADMIN", "COMPANY_RECRUITER"));
+                        }
+                    }
                     case "email" -> field.setExample("user@example.invalid");
                     case "userId", "companyId", "seqNo" -> field.setExample(1);
                     case "website" -> field.setExample("https://example.org");

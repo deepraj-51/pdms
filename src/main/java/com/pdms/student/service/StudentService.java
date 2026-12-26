@@ -12,6 +12,7 @@ import com.pdms.common.exception.ResourceNotFoundException;
 import com.pdms.common.security.CurrentUserService;
 import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentResponse;
+import com.pdms.student.dto.AdminStudentResponse;
 import com.pdms.student.dto.StudentSearchRequest;
 import com.pdms.student.dto.UpdateStudentAcademicsRequest;
 import com.pdms.student.entity.Student;
@@ -56,7 +57,7 @@ public class StudentService {
     }
 
     @Transactional
-    public StudentResponse createStudent(CreateStudentRequest request) {
+    public AdminStudentResponse createStudent(CreateStudentRequest request) {
         User user = userRepository.findById(request.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -82,11 +83,11 @@ public class StudentService {
                 user, rollNo, request.fullName(), branch,
                 request.batchYear(), request.cgpa(), request.backlogs()
         );
-        return mapToResponse(studentRepository.save(student));
+        return AdminStudentResponse.from(studentRepository.save(student));
     }
 
     @Transactional
-    public StudentResponse updateAcademics(Long id, UpdateStudentAcademicsRequest request) {
+    public AdminStudentResponse updateAcademics(Long id, UpdateStudentAcademicsRequest request) {
         Student student = studentRepository.findForUpdateById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found"));
         Branch branch = findBranch(request.branchCode());
@@ -98,11 +99,11 @@ public class StudentService {
         if (student.updateAcademics(branch, request.batchYear(), request.cgpa(), request.backlogs())) {
             academicAuditService.recordUpdate(previous, student);
         }
-        return mapToResponse(student);
+        return AdminStudentResponse.from(student);
     }
 
     @Transactional
-    public StudentResponse verifyStudent(Long id) {
+    public AdminStudentResponse verifyStudent(Long id) {
         User admin = userRepository.findByEmailIgnoreCase(currentUserService.getCurrentUserEmail())
                 .filter(user -> user.isActive() && user.getRole() == Role.TPO_ADMIN)
                 .orElseThrow(() -> new AccessDeniedException("An active TPO administrator is required"));
@@ -115,11 +116,11 @@ public class StudentService {
         if (student.verify(admin, Instant.now().truncatedTo(ChronoUnit.MICROS))) {
             academicAuditService.recordVerification(previous, student);
         }
-        return mapToResponse(student);
+        return AdminStudentResponse.from(student);
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<StudentResponse> getStudents(StudentSearchRequest request) {
+    public PageResponse<AdminStudentResponse> getStudents(StudentSearchRequest request) {
         Sort sort = Sort.by(Sort.Direction.fromString(request.direction()), request.sortBy());
         if (!"id".equals(request.sortBy())) {
             // Keep ties in a consistent order across page boundaries.
@@ -128,15 +129,15 @@ public class StudentService {
 
         Pageable pageable = PageRequest.of(request.page(), request.size(), sort);
         Page<Student> students = studentRepository.findAll(StudentSpecification.from(request), pageable);
-        return PageResponse.from(students.map(this::mapToResponse));
+        return PageResponse.from(students.map(AdminStudentResponse::from));
     }
 
     @Transactional(readOnly = true)
-    public StudentResponse getStudentById(Long id) {
+    public AdminStudentResponse getStudentById(Long id) {
         Student student = studentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found"));
 
-        return mapToResponse(student);
+        return AdminStudentResponse.from(student);
     }
 
     @Transactional(readOnly = true)

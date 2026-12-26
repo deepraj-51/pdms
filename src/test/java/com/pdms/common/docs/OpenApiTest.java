@@ -36,6 +36,18 @@ class OpenApiTest {
     }
 
     @Test
+    void documentsAccountLinkingAndStudentPrivacy() {
+        var schemas = document.at("/components/schemas");
+        assertFalse(schemas.at("/CreateUserRequest/properties/role/enum").toString().contains("TPO_VOLUNTEER"));
+        assertEquals(3, schemas.at("/CreateUserRequest/properties/role/enum").size());
+        assertTrue(document.at("/paths/~1api~1v1~1users/get/parameters").toString().contains("profileConfigured"));
+        for (String key : List.of("userId", "email", "active", "passwordConfigured")) {
+            assertTrue(schemas.at("/AdminStudentResponse/properties").has(key));
+            assertFalse(schemas.at("/StudentResponse/properties").has(key));
+        }
+    }
+
+    @Test
     void matchesEveryMvcOperationAndOnlyBusinessRoutes() {
         Set<String> routes = new TreeSet<>();
         context.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class)

@@ -56,6 +56,21 @@ class AccountManagementTest {
     long student;
     long admin;
     String hash;
+    Long branch;
+
+    @Test
+    void profileFilterTracksLinkingAndVolunteersCannotBeCreated() throws Exception {
+        String manager = login("admin"+email,oldPassword);
+        mvc.perform(get(USERS).header(HEADER,manager).param("role","STUDENT")
+                        .param("search",key).param("profileConfigured","false"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].profileConfigured").value(false));
+        branch = com.pdms.ProfileFixture.student(db, student);
+        mvc.perform(get(USERS).header(HEADER,manager).param("role","STUDENT")
+                        .param("search",key).param("profileConfigured","false"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(body(post(USERS),Map.of("email","new"+email,"role","TPO_VOLUNTEER")).header(HEADER,manager))
+                .andExpect(status().isBadRequest());
+    }
 
     @BeforeEach
     void setup(@Autowired WebApplicationContext context) {
@@ -74,6 +89,7 @@ class AccountManagementTest {
 
     @AfterEach
     void cleanup() {
+        com.pdms.ProfileFixture.remove(db, student, branch);
         for (long id : List.of(student, admin)) {
             db.update("delete from audit_logs where entity_type='USER' and entity_id=?", id);
             db.update("delete from invitation_tokens where user_id=?", id);
@@ -187,6 +203,7 @@ class AccountManagementTest {
     @Test
     void pendingAccountCannotRecoverAndItsInvitationIsRevoked() throws Exception {
         db.update("update users set password_hash=null,password_set_at=null where id=?",student);
+        branch = com.pdms.ProfileFixture.student(db, student);
         var invitation = invitations.createInvitation(student);
         assertTrue(passwords.issue(email).isEmpty());
         mvc.perform(reset(invitation.token())).andExpect(status().isBadRequest());

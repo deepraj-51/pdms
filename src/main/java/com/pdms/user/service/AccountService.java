@@ -54,6 +54,9 @@ public class AccountService {
             filter = filter.and((u,q,cb) -> request.passwordConfigured()
                     ? cb.isNotNull(u.get("passwordHash")) : cb.isNull(u.get("passwordHash")));
         }
+        if (request.profileConfigured() != null) {
+            filter = filter.and((u,q,cb) -> cb.equal(u.get("profileConfigured"), request.profileConfigured()));
+        }
         var sort = Sort.by(Sort.Direction.fromString(request.direction()), request.sortBy());
         if (!request.sortBy().equals("id")) {
             sort = sort.and(Sort.by("id"));

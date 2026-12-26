@@ -1,0 +1,22 @@
+spring:
+  config:
+    import: file:.env.demo[.properties]
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5434/pdms_demo
+    username: pdms_demo
+    password: ${DEMO_DB_PASSWORD}
+  mail:
+    host: ""
+    username: ""
+    password: ""
+
+server:
+  address: 127.0.0.1
+  port: 8081
+
+app:
+  jwt.secret: ${DEMO_JWT_SECRET}
+  cors.origins: http://localhost:5173
+  invitation.from: ""
+  notifications.enabled: false
+  offer-expiration.enabled: false

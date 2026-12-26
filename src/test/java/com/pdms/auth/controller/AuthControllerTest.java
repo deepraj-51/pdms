@@ -47,6 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @Transactional
 class AuthControllerTest {
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate db;
 
     private static final String INVITE = "/api/v1/auth/invitations/{userId}";
     private static final String SETUP = "/api/v1/auth/setup-password";
@@ -75,6 +76,7 @@ class AuthControllerTest {
     void setUp(@Autowired WebApplicationContext context) {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         student = users.save(User.createInvitedUser(UUID.randomUUID() + "@example.com", Role.STUDENT));
+        com.pdms.ProfileFixture.student(db, student.getId());
     }
 
     private MockHttpServletRequestBuilder setupRequest(String token, String value) {

@@ -42,7 +42,7 @@ public class AuthController {
     }
 
     @Operation(tags = "Invitations and onboarding", summary = "Send a one-time setup invitation",
-            description = "Replaces an outstanding invitation for an active account awaiting setup.")
+            description = "Requires an active account with profileConfigured=true and no password. Replaces any outstanding invitation.")
     @PostMapping("/invitations/{userId}")
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<Void> createInvitation(@PathVariable Long userId) {

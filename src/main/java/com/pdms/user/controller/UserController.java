@@ -35,7 +35,7 @@ public class UserController {
     }
 
     @Operation(tags = "Users and accounts", summary = "Create a user account",
-            description = "Send a separate invitation to configure the initial password.")
+            description = "Link a student or recruiter profile before sending a separate invitation. Administrators need no profile.")
     @PostMapping
     @PreAuthorize("hasRole('TPO_ADMIN')")
     public ResponseEntity<UserResponse> createUser(

@@ -48,6 +48,11 @@ public class PasswordSetupService {
             throw invalidInvitation();
         }
 
+        entityManager.refresh(user);
+        if (!user.isProfileConfigured()) {
+            throw invalidInvitation();
+        }
+
         Instant now = Instant.now();
         if (tokens.markUsedIfValid(token.getId(), now) != 1) {
             throw invalidInvitation();

@@ -60,6 +60,20 @@ public class User {
     )
     private OffsetDateTime updatedAt;
 
+    // Derived on read so linking a profile never requires updating a second flag.
+    @org.hibernate.annotations.Formula("""
+            case role
+                when 'STUDENT' then exists (select 1 from students s where s.user_id = {alias}.id)
+                when 'COMPANY_RECRUITER' then exists (select 1 from recruiter_profiles r where r.user_id = {alias}.id)
+                else role = 'TPO_ADMIN'
+            end
+            """)
+    private boolean profileConfigured;
+
+    public boolean isProfileConfigured() {
+        return profileConfigured;
+    }
+
     protected User() {
         // Required by JPA
     }
@@ -104,6 +118,7 @@ public class User {
 
         user.email = email.trim().toLowerCase(java.util.Locale.ROOT);
         user.role = role;
+        user.profileConfigured = role == Role.TPO_ADMIN;
         user.active = true;
 
         return user;
@@ -121,6 +136,7 @@ public class User {
 
         user.passwordHash = encodedPassword;
         user.role = Role.TPO_ADMIN;
+        user.profileConfigured = true;
         user.active = true;
         user.passwordSetAt = OffsetDateTime.now(
                 java.time.ZoneOffset.UTC

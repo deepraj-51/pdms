@@ -1,6 +1,8 @@
 
 package com.pdms.user.service;
 
+import com.pdms.common.exception.BadRequestException;
+import com.pdms.user.entity.Role;
 import com.pdms.common.exception.ConflictException;
 import com.pdms.common.exception.ResourceNotFoundException;
 import com.pdms.user.dto.CreateUserRequest;
@@ -23,6 +25,9 @@ public class UserService {
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
 
+        if (request.role() == Role.TPO_VOLUNTEER) {
+            throw new BadRequestException("Volunteer accounts are not supported");
+        }
         String email = request.email().trim();
 
         // Check whether the email already exists
@@ -78,6 +83,7 @@ public class UserService {
                 user.getEmail(),
                 user.getRole(),
                 user.isActive(),
+                user.isProfileConfigured(),
                 user.getCreatedAt()
         );
     }

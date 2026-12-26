@@ -17,11 +17,11 @@ public interface StudentRepository extends JpaRepository<Student, Long>,
         JpaSpecificationExecutor<Student> {
 
     @Override
-    @EntityGraph(attributePaths = "branch")
+    @EntityGraph(attributePaths = {"branch", "user"})
     Page<Student> findAll(Specification<Student> spec, Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = "branch")
+    @EntityGraph(attributePaths = {"branch", "user"})
     Optional<Student> findById(Long id);
 
     // Serialize edits so the audit snapshot reflects the last committed values.

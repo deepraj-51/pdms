@@ -1,16 +1,18 @@
 package com.pdms;
+
+import com.pdms.auth.security.PasswordConfig;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PasswordHashGeneratorTest {
-
     @Test
-    void generateHash() {
-        BCryptPasswordEncoder encoder =
-                new BCryptPasswordEncoder(12);
-
-        String hash = encoder.encode("Student@12345");
-
-        System.out.println("BCrypt Hash: " + hash);
+    void encodedPasswordIsSaltedAndOnlyMatchesTheOriginal() {
+        var encoder = new PasswordConfig().passwordEncoder();
+        String password = UUID.randomUUID().toString();
+        String hash = encoder.encode(password);
+        assertTrue(encoder.matches(password, hash));
+        assertFalse(encoder.matches(UUID.randomUUID().toString(), hash));
+        assertNotEquals(hash, encoder.encode(password));
     }
 }

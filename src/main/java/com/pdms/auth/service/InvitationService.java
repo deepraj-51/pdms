@@ -59,6 +59,11 @@ public class InvitationService {
             throw new ConflictException("User has already set a password");
         }
 
+        entityManager.refresh(user);
+        if (!user.isProfileConfigured()) {
+            throw new ConflictException("Complete the required account profile before inviting this user");
+        }
+
         // Use one instant at PostgreSQL precision for revocation, issuance and expiry.
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         tokens.revokeOutstanding(userId, now);

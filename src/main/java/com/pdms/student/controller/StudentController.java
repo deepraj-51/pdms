@@ -7,6 +7,7 @@ import com.pdms.common.dto.PageResponse;
 import com.pdms.student.dto.CreateStudentRequest;
 import com.pdms.student.dto.StudentImportResponse;
 import com.pdms.student.dto.StudentResponse;
+import com.pdms.student.dto.AdminStudentResponse;
 import com.pdms.student.dto.StudentSearchRequest;
 import com.pdms.student.dto.UpdateStudentAcademicsRequest;
 import com.pdms.student.service.StudentImportService;
@@ -42,7 +43,7 @@ public class StudentController {
     @Operation(tags = "Student management", summary = "Create an unverified profile for a student account")
     @PostMapping
     @PreAuthorize("hasRole('TPO_ADMIN')")
-    public ResponseEntity<StudentResponse> createStudent(
+    public ResponseEntity<AdminStudentResponse> createStudent(
             @Valid @RequestBody CreateStudentRequest request) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -60,7 +61,7 @@ public class StudentController {
     @Operation(tags = "Student management", summary = "Search student profiles")
     @GetMapping
     @PreAuthorize("hasRole('TPO_ADMIN')")
-    public ResponseEntity<PageResponse<StudentResponse>> getStudents(
+    public ResponseEntity<PageResponse<AdminStudentResponse>> getStudents(
             @Valid @ParameterObject @ModelAttribute StudentSearchRequest request) {
 
         return ResponseEntity.ok(studentService.getStudents(request));
@@ -69,7 +70,7 @@ public class StudentController {
     @Operation(tags = "Student management", summary = "View a student by profile ID")
     @GetMapping("/{id:\\d+}")
     @PreAuthorize("hasRole('TPO_ADMIN')")
-    public ResponseEntity<StudentResponse> getStudentById(@PathVariable Long id) {
+    public ResponseEntity<AdminStudentResponse> getStudentById(@PathVariable Long id) {
         return ResponseEntity.ok(studentService.getStudentById(id));
     }
 
@@ -77,7 +78,7 @@ public class StudentController {
             description = "A material academic change resets verification.")
     @PutMapping("/{id:\\d+}/academics")
     @PreAuthorize("hasRole('TPO_ADMIN')")
-    public ResponseEntity<StudentResponse> updateAcademics(
+    public ResponseEntity<AdminStudentResponse> updateAcademics(
             @PathVariable Long id,
             @Valid @RequestBody UpdateStudentAcademicsRequest request) {
 
@@ -88,7 +89,7 @@ public class StudentController {
             description = "Records the administrator and verification time.")
     @PutMapping("/{id:\\d+}/verification")
     @PreAuthorize("hasRole('TPO_ADMIN')")
-    public ResponseEntity<StudentResponse> verifyStudent(@PathVariable Long id) {
+    public ResponseEntity<AdminStudentResponse> verifyStudent(@PathVariable Long id) {
         return ResponseEntity.ok(studentService.verifyStudent(id));
     }
 
