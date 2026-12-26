@@ -117,3 +117,16 @@ Open /components in development.
 4. Open View using Enter. Tab stays inside the dialog. Escape returns focus to the original View button.
 5. Move to page two. Expect rows 4–5 and a disabled Next button. Select Loading, Empty and Error from Table state. Retry restores the current page.
 6. Use Reset preview to restore initial sample state. Check at 390px and desktop widths. Only the wide table should scroll horizontally.
+
+## Phase 8 — Administrator placement drives and eligibility
+
+Use test records only. Publication makes drives visible to students. Closing, completion and cancellation cannot be reversed.
+
+1. Log in as a TPO administrator and open Placement drives. Search by role or company, combine status, branch, batch and type filters, change sorting, then reset. Check pagination with more than ten records.
+2. Pick a verified student without a prior offer and note the batch, active branch, CGPA and backlog count. Choose New drive and select a test company with a recruiter. Give the role a unique name. Use Full time, 12 LPA and the student's batch. Set academic limits they meet and a deadline tomorrow in local time.
+3. Try a past deadline and then a future deadline without a branch. Both should block saving. Select the matching branch and save. Search for the role. Open Manage, edit CTC to 13 and reopen to confirm the value and local deadline.
+4. Manage recruiters lists only that company's profiles. Select an active recruiter and save. Confirm the recruiter ID in details. Check that changing company requires clearing assignments first. Try clearing and reassigning.
+5. Check eligibility by roll number while the drive is a draft. Expect a drive-not-open reason. Publish the drive, reopen and confirm that editing is unavailable. Check the same student again. Expect Eligible if all rules pass. Try a student with multiple mismatches and inspect every reason.
+6. For the 2N−1 boundary, use a student with a highest counted offer of 7 LPA and two otherwise matching published drives with the rule enabled. 13 LPA fails the policy and 13.01 passes that rule. Other failures still count.
+7. Close applications, then complete the test drive. Verify no editing, assignment or status controls remain. Create a separate internship draft. Confirm CTC and the policy checkbox disappear. Save and cancel that test drive.
+8. Check the layout at 390px. Sign in as a student or recruiter and use in-app navigation to confirm the admin controls are absent. Refreshing the page clears the in-memory session, so a login redirect alone does not prove role isolation.
