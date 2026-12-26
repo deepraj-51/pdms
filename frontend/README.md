@@ -140,3 +140,16 @@ Use test records only. Publication makes drives visible to students. Closing, co
 5. Export CSV. With All statuses, expect all matching non-withdrawn records across pages. Apply Withdrawn and export again to get only withdrawals. Compare the sorted rows with the filtered results. Keep files private because they include email addresses and grades.
 6. Change drive and choose a drive without applications. Expect zero totals and an empty list. At 390px width, check that the table scrolls within the card.
 7. Sign in separately as a student and recruiter. The administrator directory must be unavailable. Direct role checks are covered by the route tests because a full browser reload clears the in-memory JWT.
+
+## Phase 10 — Administrator selection rounds
+
+Use a test drive with at least three Applied applications and test email addresses. Starting and publishing queue notifications. They cannot be undone.
+
+1. Sign in as a placement administrator. Open Selection rounds, filter by company or role and choose View rounds. Check the same drive via Placement drives → Manage → View rounds.
+2. Before starting, schedule Assessment (sequence 1) and Interview (sequence 2). Enter times in the displayed time zone, a venue and optional instructions. Edit a venue and verify it persists. Try a duplicate sequence. Add and delete a spare third round.
+3. Close applications in Placement drives if needed. Only the first unfinished round can start. Check the candidate count before confirming. Once started, the entire plan is locked. Withdrawn applicants should be absent from the roster.
+4. Open Manage results. Mark one applicant PASSED, edit the result and verify the pending count. Search by name, roll number or application ID. Filter to Pending. Publication should be disabled while any result is missing.
+5. Download the template and keep its applicationId,result header. Enter an invalid result in row 2. Import it and verify that the error identifies row 2 and results stay unchanged. Repeat with a duplicate application ID. Use PASSED, FAILED and ABSENT for the valid upload. Remove rows you want to leave unchanged. Each UTF-8 CSV may contain up to 1,000 data rows and 1 MiB.
+6. Check the processed and changed counts. Export results and compare the file with the full roster. Review every result before publication, including rows hidden by filters. Publication affects the entire round.
+7. Publish Assessment. In Applications verify that passes became Shortlisted and failures or absences became Rejected. Return to the drive, start Interview and verify only the previous passes advanced. Publish the remaining results and verify final passes became Selected. Published results should remain readable and locked.
+8. Check a narrow viewport and verify the administrator tools are unavailable to students and recruiters. When testing notifications, distinguish queued messages from actual SMTP delivery.
