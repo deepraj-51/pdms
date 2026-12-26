@@ -4,8 +4,8 @@ import { api } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Failure } from '@/components/shared/directory'
 
-export function Export({ path, driveId, params }: {
-  path: string; driveId: number; params: Record<string, string | number | boolean>
+export function Export({ path, filename, note, params }: {
+  path: string; filename: string; note?: string; params: Record<string, string | number | boolean>
 }) {
   const active = useRef<AbortController | null>(null)
   const [busy, setBusy] = useState(false)
@@ -28,7 +28,7 @@ export function Export({ path, driveId, params }: {
       if (response.data.type.split(';')[0] !== 'text/csv') throw new Error('Unexpected file type')
       const link = document.createElement('a')
       link.href = URL.createObjectURL(response.data)
-      link.download = 'drive-' + driveId + '-applicants.csv'
+      link.download = filename
       try {
         link.click()
       } finally {
@@ -43,8 +43,7 @@ export function Export({ path, driveId, params }: {
 
   return <div className="grid gap-2">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-muted-foreground">CSV uses applied filters across all pages.
-        {!params.status && ' Withdrawals are excluded by default. Apply the Withdrawn filter to export them.'}</p>
+      <p className="text-sm text-muted-foreground">CSV uses applied filters across all pages. {note}</p>
       <Button variant="outline" busy={busy} onClick={() => void download()}><Download size={16} />Export CSV</Button>
     </div>
     <Failure error={error} />

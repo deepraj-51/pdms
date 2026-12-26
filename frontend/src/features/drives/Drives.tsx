@@ -27,7 +27,7 @@ export default function Drives() {
   return <DriveDirectory />
 }
 
-export function DriveDirectory({ choosing = false }: { choosing?: boolean | 'rounds' }) {
+export function DriveDirectory({ choosing = false }: { choosing?: boolean | 'rounds' | 'offers' }) {
   const navigate = useNavigate()
   const { params, setParams, page, saved, toast } = useDirectory('deadline')
   const query = useDirectoryQuery('/drives', drives, params)
@@ -35,7 +35,9 @@ export function DriveDirectory({ choosing = false }: { choosing?: boolean | 'rou
   const close = () => open(undefined)
   const done = (message: string) => { saved(message); close() }
   return <>
-    {choosing === 'rounds' ? <Heading title="Selection rounds" description="Choose a drive to plan rounds and manage results.">{null}</Heading> :
+    {choosing === 'offers' ? <Heading title="Drive offers" description="Choose a closed or completed drive to issue offers.">
+      <Button variant="outline" onClick={() => navigate('/admin/offers')}>All offers</Button></Heading> :
+    choosing === 'rounds' ? <Heading title="Selection rounds" description="Choose a drive to plan rounds and manage results.">{null}</Heading> :
     choosing ? <Heading title="Applications" description="Choose a placement drive to review applicants and export records.">{null}</Heading> :
     <Heading title="Placement drives" description="Manage recruitment timelines, recruiter access and student eligibility.">
       <Button onClick={() => open('new')}><Plus size={16} />New drive</Button>
@@ -60,7 +62,8 @@ export function DriveDirectory({ choosing = false }: { choosing?: boolean | 'rou
           <td><span className={d.acceptingApplications ? 'font-semibold text-emerald-700' : 'font-medium'}>
             {statuses[d.status]}</span>{d.status === 'OPEN' && !d.acceptingApplications && <div>Deadline passed</div>}</td>
           <td className="text-right">{choosing
-            ? <Button compact variant="outline" onClick={() => navigate('?driveId=' + d.id)}>{choosing === 'rounds' ? 'View rounds' : 'View applicants'}</Button>
+            ? <Button compact variant="outline" onClick={() => navigate('?driveId=' + d.id)}>
+              {choosing === 'offers' ? 'View offers' : choosing === 'rounds' ? 'View rounds' : 'View applicants'}</Button>
             : <Button compact variant="outline" onClick={() => open(d.id)}>Manage</Button>}</td>
         </tr>} />}</Results>
     </section>
@@ -133,6 +136,7 @@ function Details({ drive: d, show }: { drive: Drive; show: (view: View) => void 
     <Button onClick={() => show('check')}>Check eligibility</Button>
     <Button variant="outline" onClick={() => navigate('/admin/applications?driveId=' + d.id)}>View applicants</Button>
     <Button variant="outline" onClick={() => navigate('/admin/rounds?driveId=' + d.id)}>View rounds</Button>
+    <Button variant="outline" onClick={() => navigate('/admin/offers?driveId=' + d.id)}>View offers</Button>
     {d.status === 'DRAFT' && <Button variant="outline" onClick={() => show('edit')}>Edit draft</Button>}
     {!!actions.length && <Button variant="outline" onClick={() => show('assign')}>Manage recruiters</Button>}
     {actions.map(status => <Button key={status} variant={status === 'CANCELLED' ? 'ghost' : 'secondary'}

@@ -20,6 +20,7 @@ const adminPages: Record<string, React.ComponentType | undefined> = {
   companies: Companies, recruiters: Recruiters, drives: lazy(() => import('@/features/drives/Drives')),
   applications: lazy(() => import('@/features/applications/Applications')),
   rounds: lazy(() => import('@/features/rounds/Rounds')),
+  offers: lazy(() => import('@/features/offers/Offers')),
 }
 
 function RequireSession() {

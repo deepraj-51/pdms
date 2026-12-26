@@ -153,3 +153,15 @@ Use a test drive with at least three Applied applications and test email address
 6. Check the processed and changed counts. Export results and compare the file with the full roster. Review every result before publication, including rows hidden by filters. Publication affects the entire round.
 7. Publish Assessment. In Applications verify that passes became Shortlisted and failures or absences became Rejected. Return to the drive, start Interview and verify only the previous passes advanced. Publish the remaining results and verify final passes became Selected. Published results should remain readable and locked.
 8. Check a narrow viewport and verify the administrator tools are unavailable to students and recruiters. When testing notifications, distinguish queued messages from actual SMTP delivery.
+
+## Phase 11 — Administrator offers
+
+Use test accounts and test email addresses. Issuing and extending an offer queue student notifications. The API permits only one offer per application and provides no undo action.
+
+1. Sign in as a placement administrator. Open Offers. Check the status totals, distinct student counts and highest and average CTC. Search by company, job role, roll number or student name. Combine status and type filters, change sorting, navigate pages and reset. Filters affect the table and CSV. Totals cover the entire current scope.
+2. Choose drive → View offers. Verify the drive ID and totals. The same screen is available from Placement drives → Manage → View offers. An open drive should have no Issue offer button.
+3. Choose a closed or completed drive with a Selected application that has no offer. If necessary, publish a passing final round for a test candidate first. Click Issue offer, search by roll number and select the applicant.
+4. Full-time offers require CTC in LPA. Internship offers allow an optional monthly stipend and omit CTC. Combined offers require CTC and allow a stipend. Try a past deadline and a zero amount. Correct them, use a future deadline in the displayed time zone and optionally add a joining date and remarks.
+5. Click Review offer. Check the applicant, company, package and deadline. Edit terms and review again. Confirm issue once. Reset filters if needed and verify Pending. Choose the same application again to confirm duplicate prevention.
+6. Open Details. Try an earlier deadline, then extend to a later date. Reopen to verify persistence. Accepted, declined and expired offers have no extension control. To check expiry, use a separate test application with a short future deadline, wait until it passes and refresh the list.
+7. Apply a filter inside the drive and export CSV. Verify all matching pages and only the chosen drive's offers. Return to All offers and compare. Keep the CSV private. Check the layout at 390px and verify student and recruiter accounts cannot access administrator controls.

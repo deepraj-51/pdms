@@ -66,7 +66,8 @@ function Directory({ driveId }: { driveId: number }) {
       </FilterBar>
       <Results query={list}>{data => <>
         <div className="border-b p-4">
-          <Export key={JSON.stringify(params)} params={params} driveId={driveId} path={path} />
+          <Export key={JSON.stringify(params)} params={params} filename={'drive-' + driveId + '-applicants.csv'} path={path}
+            note={params.status ? undefined : 'Withdrawals are excluded by default. Apply the Withdrawn filter to export them.'} />
         </div>
         <DirectoryTable caption="Applicants" result={data} page={page}
           columns={['Student', 'Branch / batch', 'CGPA', 'Applied', 'Status', 'Actions']}
