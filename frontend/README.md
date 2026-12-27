@@ -200,3 +200,13 @@ Use a recruiter with an active account and an assigned test drive. In the admini
 6. Under Students, switch between Placed and Unplaced. Search by name or roll number, sort, change page size and navigate to another page. Apply the search before exporting. Changing batch, branch or placement group resets the roster search and page.
 7. Export Branches, Companies, Drives, Packages, Placed and Unplaced. Check that each CSV reflects the applied filters, including all matching student pages. Packages exports the distribution. Downloads are audited. Keep student CSVs private.
 8. Check narrow-screen navigation at 390px. Wide tables should scroll within the card. Confirm the Reports menu is absent for student and recruiter accounts.
+
+## Phase 15 — Accounts and audit logs
+
+1. Sign in as an administrator. Open Accounts, search your email and choose Manage. Your own account should have no deactivation button.
+2. Create a Student account using a fresh test mailbox you control. Check Active, Pending profile and Unset password. Repeat with the same address to check the conflict message. Try role, profile and password filters, sorting, pagination and Reset.
+3. Link the account through Students with an unused roll number and valid academic details. Return to Accounts and confirm the invitation. In a private window, set a password from the email and sign in. The invitation button should disappear after refreshing Accounts.
+4. Keep that student session open. Cancel deactivation once, then confirm it on the test account. Request fresh student data and check that access is lost. Reactivate and sign in again. The old session stays invalid.
+5. In Audit logs, filter by ACCOUNT DEACTIVATED and ACCOUNT ACTIVATED separately. Open each event. Verify the administrator is the actor and the test account ID is the entity ID. The account history link filters actions performed by that account.
+6. Try an entity ID without a type and reversed dates. Correct the filters, compare both time orders and reset. Dates include both endpoints in IST. Inspect an academic update for previous and updated values. Check that passwords and codes never appear.
+7. In each signed-in student and recruiter session, navigate directly to /admin/accounts and /admin/audit-logs using in-app navigation or browser history where possible. Expect access denied. A full reload may require signing in again because sessions are kept in memory.

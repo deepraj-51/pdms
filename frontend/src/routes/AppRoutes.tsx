@@ -34,6 +34,8 @@ const studentPages: Record<string, React.ComponentType | undefined> = {
 }
 
 const adminPages: Record<string, React.ComponentType | undefined> = {
+  accounts: lazy(() => import('@/features/administration/Accounts')),
+  'audit-logs': lazy(() => import('@/features/administration/AuditLogs')),
   dashboard: AdminDashboard, branches: Branches, students: Students,
   companies: Companies, recruiters: Recruiters, drives: lazy(() => import('@/features/drives/Drives')),
   applications: lazy(() => import('@/features/applications/Applications')),
