@@ -15,6 +15,24 @@ const Students = lazy(() => import('@/features/students/Students'))
 const Companies = lazy(() => import('@/features/companies/Companies'))
 const Recruiters = lazy(() => import('@/features/recruiters/Recruiters'))
 
+const recruiterPages: Record<string, React.ComponentType | undefined> = {
+  dashboard: lazy(() => import('@/features/recruiter-portal/Dashboard')),
+  company: lazy(() => import('@/features/recruiter-portal/Company')),
+  drives: lazy(() => import('@/features/recruiter-portal/Drives')),
+  applications: lazy(() => import('@/features/recruiter-portal/Applicants')),
+  rounds: lazy(() => import('@/features/recruiter-portal/Rounds')),
+  offers: lazy(() => import('@/features/recruiter-portal/Offers')),
+}
+
+const studentPages: Record<string, React.ComponentType | undefined> = {
+  dashboard: lazy(() => import('@/features/student-portal/Dashboard')),
+  profile: lazy(() => import('@/features/student-portal/Profile')),
+  drives: lazy(() => import('@/features/student-portal/Drives')),
+  applications: lazy(() => import('@/features/student-portal/Applications')),
+  rounds: lazy(() => import('@/features/student-portal/Rounds')),
+  offers: lazy(() => import('@/features/student-portal/Offers')),
+}
+
 const adminPages: Record<string, React.ComponentType | undefined> = {
   dashboard: AdminDashboard, branches: Branches, students: Students,
   companies: Companies, recruiters: Recruiters, drives: lazy(() => import('@/features/drives/Drives')),
@@ -90,7 +108,9 @@ export function AppRoutes({ initial }: { initial: Entry }) {
           <Route key={portal.base} path={portal.base}>
             <Route index element={<Navigate to={home(portal)} replace />} />
             {portal.pages.map(page => {
-              const Screen = portal === portals.TPO_ADMIN ? adminPages[page.path] : undefined
+              const Screen = portal === portals.TPO_ADMIN ? adminPages[page.path]
+                : portal === portals.STUDENT ? studentPages[page.path]
+                  : portal === portals.COMPANY_RECRUITER ? recruiterPages[page.path] : undefined
               return <Route key={page.path} path={page.path} element={
                 <RoleGate allowed={portal}>
                   {Screen

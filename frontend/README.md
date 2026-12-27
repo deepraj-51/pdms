@@ -165,3 +165,27 @@ Use test accounts and test email addresses. Issuing and extending an offer queue
 5. Click Review offer. Check the applicant, company, package and deadline. Edit terms and review again. Confirm issue once. Reset filters if needed and verify Pending. Choose the same application again to confirm duplicate prevention.
 6. Open Details. Try an earlier deadline, then extend to a later date. Reopen to verify persistence. Accepted, declined and expired offers have no extension control. To check expiry, use a separate test application with a short future deadline, wait until it passes and refresh the list.
 7. Apply a filter inside the drive and export CSV. Verify all matching pages and only the chosen drive's offers. Return to All offers and compare. Keep the CSV private. Check the layout at 390px and verify student and recruiter accounts cannot access administrator controls.
+
+## Phase 12 — Student portal
+
+Use test accounts only. Applying, withdrawing and responding to offers can queue emails. An offer decision is final.
+
+1. Sign in as an active student with a linked profile. Compare the dashboard verification, branch and batch with My profile. Academic fields are read-only. Check an unverified account if available.
+2. Click Eligible drives, then Reset to include all open drives. Search by company, sort by deadline and filter by eligibility. Review an ineligible drive and check each reason. Review an eligible drive and cancel once before confirming Apply for drive.
+3. Open My applications. Search by role and confirm the Applied status. While the drive remains open, review Details and confirm withdrawal. Reopen the withdrawn record, follow the eligibility link and apply again. Verify the same application ID is reused. Closed drives must block withdrawal.
+4. From an application, open View selection rounds. Compare with Selection rounds → View rounds. Only participating rounds appear. Verify schedule, instructions and venue. A saved draft result stays hidden until publication. An application with no rounds should show an empty history.
+5. Check My offers and the placement summary. Compare highest offered and accepted CTC and the 2N−1 threshold when available. Review a pending test offer and cancel the decision. Accept it and verify the summary. Use a separate pending offer to test decline with an optional reason. Decided and expired offers are read-only.
+6. Sign out, then use a different student account. Check that only its own applications, round history and offers appear. Test mobile navigation at 390px. A full refresh clears the in-memory session.
+
+## Phase 13 — Recruiter portal
+
+Use a recruiter with an active account and an assigned test drive. In the administrator portal, open Placement drives → Manage → Manage recruiters and save the assignment. For draft result testing, use a closed drive with applicants and an in-progress round. Schedule all rounds before starting the first one. Starting or publishing can queue real emails.
+
+1. Sign in as the assigned recruiter. Compare the dashboard company, applicant counts, pending results and offer acceptance with your test records. Open My company and verify the email and designation. Profile changes belong to the placement office.
+2. Open Assigned drives. Search by job role or drive ID, filter by status, change sorting and reset. Only explicitly assigned drives should appear, even if the company has others.
+3. Open Applicants from a drive. Search by name or roll number and filter by branch and status. Verify withdrawn records, email addresses, CGPA and backlog counts are absent. Switch drives and make sure the old rows and filters disappear.
+4. Open an active round from the dashboard or Selection rounds. Review the roster, record a draft result, edit it and refresh. Confirm that the pending count updates. Students cannot see draft outcomes.
+5. Download the template. Keep the applicationId,result header and use PASSED, FAILED or ABSENT. Remove rows you want to leave untouched. Try an invalid value, verify the row error and correct it. Import the valid CSV and compare Export results with the roster. Uploads are limited to 1,000 rows and 1 MiB.
+6. Confirm recruiters cannot schedule, start or publish rounds even when all results are recorded. If an administrator publishes a test round, refresh and confirm the published results are read-only.
+7. Open Offers for an assigned drive. Check totals, package, deadline and response status. Try search, status filtering and sorting. Issuance, deadline changes and student decisions must be unavailable.
+8. Sign in as a second recruiter without that assignment. Check the drive is absent from the selector. An account with no assignments should see an empty state. Test the navigation at 390px. Reloading clears the in-memory session, so a login screen alone does not demonstrate assignment enforcement.

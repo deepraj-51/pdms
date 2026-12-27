@@ -8,6 +8,9 @@ import { AppRoutes } from '@/routes/AppRoutes'
 import { readEntry, validatePassword } from './entry'
 import { signIn, changePassword, requestReset, setPassword } from './service'
 
+// Keep authentication requests isolated from the dashboard's student data queries.
+vi.mock('@/features/student-portal/Dashboard', () => ({ default: () => <h1>Student portal</h1> }))
+
 const account = { id: 7, email: 'person@example.invalid', role: 'STUDENT' as const, active: true, profileConfigured: true }
 const credentials = { tokenType: 'Bearer', accessToken: crypto.randomUUID(), expiresIn: 900 }
 const password = crypto.randomUUID()
@@ -51,6 +54,7 @@ test('signs in, checks account, sends bearer only to API and clears cache on sig
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(await screen.findByRole('heading', { name: 'Student portal' })).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('Account menu'))
   fireEvent.click(screen.getByRole('link', { name: 'My account' }))
   expect(await screen.findByRole('heading', { name: 'Your account' })).toBeTruthy()
   fireEvent.click(screen.getByText('Refresh account'))

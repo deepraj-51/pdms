@@ -80,7 +80,7 @@ function Plan({ drive, items }: { drive: Drive; items: Round[] }) {
           onClick={() => { notify(''); select(current === item ? undefined : item.id) }}>
           {current === item ? 'Hide results' : item.status === 'COMPLETED' || ended ? 'View results' : 'Manage results'}</Button>}
       </div>
-      {current === item && <Scoreboard round={item} ended={ended} final={items.at(-1) === item} />}
+      {current === item && <Scoreboard round={item} ended={ended} canPublish final={items.at(-1) === item} />}
     </article>)}
     {action && <RoundDialog action={action} driveId={drive.id} items={items}
       close={text => { notify(text); setAction(undefined) }} />}

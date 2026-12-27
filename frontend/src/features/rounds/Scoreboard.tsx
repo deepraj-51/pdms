@@ -11,7 +11,9 @@ import { candidates, download, imported, outcomes, results, rowErrors, summary, 
 type Action = { kind: 'Publish results' } | { kind: 'Import CSV' } |
   { kind: 'Record result'; id: number; name: string; result?: string | null }
 
-export function Scoreboard({ round, ended, final }: { round: Round; ended: boolean; final: boolean }) {
+export function Scoreboard({ round, ended, final = false, canPublish }: {
+  round: Round; ended: boolean; final?: boolean; canPublish: boolean
+}) {
   const path = '/rounds/' + round.id
   const stats = useDirectoryQuery(path + '/stats', summary)
   const people = useDirectoryQuery(path + '/candidates', candidates)
@@ -21,7 +23,7 @@ export function Scoreboard({ round, ended, final }: { round: Round; ended: boole
   const [page, setPage] = useState(0)
   const [action, open] = useState<Action>()
   const [message, notify] = useState('')
-  const editing = !ended && round.status === 'IN_PROGRESS'
+  const editing = !ended && round.status === 'IN_PROGRESS' && stats.data?.status === 'IN_PROGRESS'
   const fetching = stats.isFetching || people.isFetching || scores.isFetching
   return <section aria-label="Round results" className="mt-5 grid min-w-0 gap-4 border-t pt-4">
     <div className="flex flex-wrap gap-2">
@@ -67,11 +69,14 @@ export function Scoreboard({ round, ended, final }: { round: Round; ended: boole
                   {result ? 'Edit result' : 'Record result'}</Button> : 'Read only'}</td>
               </tr>
             }} />
-          {editing && <div className="flex flex-wrap items-center justify-between gap-2">
+          {editing && !canPublish && <p className="text-sm text-muted-foreground">
+            {ready ? 'All results recorded. The placement office can now publish them.' : 'Draft results remain private until the placement office publishes them.'}
+          </p>}
+          {editing && canPublish && <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm">{ready ? 'All results recorded. Review before publishing.' : 'Record every result before publication.'}</p>
             <Button disabled={fetching || !ready} onClick={() => open({ kind: 'Publish results' })}>Publish results</Button>
           </div>}
-          {editing && action && <ResultDialog action={action} path={path} final={final} count={counts.totalCandidates}
+          {editing && action && (canPublish || action.kind !== 'Publish results') && <ResultDialog action={action} path={path} final={final} count={counts.totalCandidates}
             ready={ready && !fetching} close={text => { open(undefined); notify(text) }} />}
         </>
       }}</Results>}</Results>

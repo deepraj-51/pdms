@@ -87,6 +87,21 @@ class RoundControllerTest extends ApplicationFixture {
     }
 
     @Test
+    void historyUsesAccountOwnershipEvenWhenProfileAndAccountIdsDiffer() throws Exception {
+        var owner = user(Role.STUDENT);
+        if (owner.getId() == student) owner = user(Role.STUDENT);
+        db.update("UPDATE students SET user_id=? WHERE id=?", owner.getId(), student);
+        long round = create(1);
+        command(round,"start").andExpect(status().isOk());
+        record(round,"PASSED").andExpect(status().isOk());
+        command(round,"publish").andExpect(status().isOk());
+        String history = MINE+"/"+app+"/rounds";
+        mvc.perform(get(history).header(AUTH,token(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].result").value("PASSED"));
+        mvc.perform(get(history).header(AUTH,studentToken)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void mixedBatchOnlyAdvancesPassedParticipantsAndPreservesOriginalRoster() throws Exception {
         long absent = anotherCandidate("APPLIED");
         long withdrawn = anotherCandidate("WITHDRAWN");
@@ -124,7 +139,9 @@ class RoundControllerTest extends ApplicationFixture {
         mvc.perform(get(ROOT+one+"/candidates").header(AUTH,recruiter)).andExpect(jsonPath("$[0].applicationId").value(app));
         record(one,"FAILED").andExpect(status().isOk());
         mvc.perform(get(OWN+one+"/result").header(AUTH,studentToken)).andExpect(status().isNotFound());
-        mvc.perform(get(MINE+"/"+app+"/rounds").header(AUTH,studentToken)).andExpect(jsonPath("$[0].result").doesNotExist());
+        mvc.perform(get(MINE+"/"+app+"/rounds").header(AUTH,studentToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].round.id").value(one))
+                .andExpect(jsonPath("$[0].result").doesNotExist());
         assertEquals("APPLIED",applicationStatus());
         record(one,"PASSED").andExpect(status().isOk());
         command(one,"publish").andExpect(status().isOk());

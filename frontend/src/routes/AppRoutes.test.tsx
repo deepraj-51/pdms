@@ -10,6 +10,21 @@ vi.mock('@/features/dashboard/AdminDashboard', () => ({
   default: () => <h1>Placement dashboard</h1>,
 }))
 vi.mock('@/features/students/Students', () => ({ default: () => <h1>Students</h1> }))
+vi.mock('@/features/student-portal/Dashboard', () => ({ default: () => <h1>Student portal</h1> }))
+vi.mock('@/features/student-portal/Profile', () => ({ default: () => <h1>My profile</h1> }))
+vi.mock('@/features/student-portal/Offers', () => ({ default: () => <h1>My offers</h1> }))
+vi.mock('@/features/recruiter-portal/Dashboard', () => ({ default: () => <h1>Recruiter portal</h1> }))
+vi.mock('@/features/recruiter-portal/Company', () => ({ default: () => <h1>My company</h1> }))
+
+test.each(['TPO_ADMIN', 'STUDENT'] as const)('%s cannot access the recruiter results workspace', role => {
+  visit('/recruiter/rounds?driveId=8', role)
+  expect(screen.getByTestId('path').textContent).toBe('/unauthorized')
+})
+
+test.each(['TPO_ADMIN', 'COMPANY_RECRUITER'] as const)('%s cannot respond to student offers', role => {
+  visit('/student/offers?id=3', role)
+  expect(screen.getByTestId('path').textContent).toBe('/unauthorized')
+})
 
 const roles = Object.keys(portals) as (keyof typeof portals)[]
 
@@ -74,13 +89,15 @@ test.each(['STUDENT', 'COMPANY_RECRUITER', 'TPO_VOLUNTEER'] as const)(
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-test('sidebar can collapse and mobile dialog closes after navigation', () => {
+test('sidebar can collapse and mobile dialog closes after navigation', async () => {
   visit('/student', 'STUDENT')
+  await screen.findByRole('heading', { name: 'Student portal' })
   fireEvent.click(screen.getByLabelText('Collapse sidebar'))
   expect(screen.getByLabelText('Expand sidebar')).toBeTruthy()
   fireEvent.click(screen.getByLabelText('Open navigation'))
   const drawer = screen.getByRole('dialog')
   fireEvent.click(within(drawer).getByRole('link', { name: 'My offers' }))
+  await screen.findByRole('heading', { name: 'My offers' })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByTestId('path').textContent).toBe('/student/offers')
 })

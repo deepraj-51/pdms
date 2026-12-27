@@ -63,7 +63,7 @@ public class RoundQueries {
 
     public List<Progress> history(long application) {
         long user = access.student();
-        applications.findOwnedDriveId(application, user)
+        applications.findByIdAndStudent_User_Id(application, user)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
         return participants.mine(user, application, null);
     }
