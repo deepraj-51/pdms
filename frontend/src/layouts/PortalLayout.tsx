@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ChevronDown, GraduationCap, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
+import { Brand, ThemePicker } from '@/components/ui/appearance'
 import { roles } from '@/features/auth/AuthApp'
 import { endSession, type Account } from '@/stores/session'
 import { home, type Portal } from '@/routes/portals'
@@ -12,11 +13,10 @@ function Navigation({ portal, compact = false, close }: {
   portal: Portal; compact?: boolean; close?: () => void
 }) {
   return (
-    <div className="flex h-full flex-col bg-[#191d4a] text-white">
-      <Link to={home(portal)} onClick={close} aria-label="PDMS home"
+    <div className="flex h-full flex-col bg-linear-to-b from-[#141c38] to-[#0b1226] text-white">
+      <Link to={home(portal)} onClick={close} aria-label="PlaceFlow home"
         className="flex min-h-20 items-center gap-3 border-b border-white/10 px-5">
-        <span className="rounded-xl bg-indigo-500 p-2"><GraduationCap size={24} /></span>
-        {!compact && <strong className="text-xl tracking-tight">PDMS</strong>}
+        <Brand compact={compact} />
       </Link>
       <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-3 [scrollbar-color:#656798_transparent] [scrollbar-width:thin]">
         {portal.pages.map(({ path, title, icon: Icon, group }, index) => (
@@ -26,7 +26,7 @@ function Navigation({ portal, compact = false, close }: {
               : <p className="px-3 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-[.14em] text-indigo-200">{group}</p>)}
             <NavLink to={portal.base + '/' + path} onClick={close} title={title} aria-label={title}
               className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium',
-                compact && 'justify-center', isActive ? 'bg-indigo-600 text-white' : 'text-indigo-50 hover:bg-white/10')}>
+                'transition-colors', compact && 'justify-center', isActive ? 'bg-indigo-600 text-white shadow-md shadow-indigo-950/30' : 'text-slate-300 hover:bg-white/10 hover:text-white')}>
               <Icon size={18} />{!compact && title}
             </NavLink>
           </Fragment>
@@ -75,7 +75,7 @@ function ProfileMenu({ account }: { account: Account }) {
   }, [open])
   const item = 'flex w-full items-center gap-3 rounded-lg p-3 text-sm hover:bg-muted'
   return (
-    <div ref={root} className="relative ml-auto min-w-0"
+    <div ref={root} className="relative min-w-0 shrink-0"
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}
       onKeyDown={e => {
         if (e.key === 'Escape') {
@@ -124,7 +124,8 @@ export function PortalLayout({ account, portal }: { account: Account; portal: Po
               {compact ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
             </button>
           </>}
-          <Link to={home(portal)} className="text-sm font-semibold sm:text-base">{portal?.name ?? 'PDMS'}</Link>
+          <Link to={home(portal)} className="mr-auto truncate text-sm font-semibold tracking-tight sm:text-base">{portal?.name ?? 'PlaceFlow'}</Link>
+          <ThemePicker />
           <ProfileMenu key={pathname} account={account} />
         </header>
         <main id="content" ref={main} tabIndex={-1} className="mx-auto max-w-7xl p-3 outline-none sm:p-8">

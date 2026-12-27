@@ -59,7 +59,7 @@ export function RouteError({ forbidden = false, back }: { forbidden?: boolean; b
       <p className="font-bold text-primary">{forbidden ? '403' : '404'}</p>
       <h1 className="text-3xl font-bold">{forbidden ? 'Access denied' : 'Page not found'}</h1>
       <p className="text-muted-foreground">{forbidden ? 'This section belongs to another role.' : 'Check the address or return home.'}</p>
-      <Link to={back} className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white">{back === '/' ? 'Back to sign in' : 'Return home'}</Link>
+      <Link to={back} className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{back === '/' ? 'Back to sign in' : 'Return home'}</Link>
     </section>
   )
 }

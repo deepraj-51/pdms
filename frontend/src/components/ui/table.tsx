@@ -34,7 +34,7 @@ export function Table({ caption, children, ...props }: ComponentProps<'table'> &
       <button type="button" aria-label={'Scroll ' + caption + ' right'} disabled={!edges.right} onClick={() => scroll(1)}
         className="rounded-lg p-2 text-primary hover:bg-muted disabled:opacity-30"><ArrowRight size={18} /></button>
     </div>}
-    <div ref={region} className="overflow-x-auto" role="region" aria-label={caption} tabIndex={0}>
+    <div ref={region} className="max-h-[68dvh] overflow-auto [scroll-padding-top:3rem] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-muted" role="region" aria-label={caption} tabIndex={0}>
       <table className="w-full text-left text-sm whitespace-nowrap [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_th]:font-medium [&_tr]:border-b [&_tbody_tr:hover]:bg-muted [&_tbody_tr:focus-within]:bg-secondary" {...props}>
         <caption className="sr-only">{caption}</caption>
         {children}

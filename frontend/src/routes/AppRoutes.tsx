@@ -90,7 +90,7 @@ export function AppRoutes({ initial }: { initial: Entry }) {
   const destination = session ? home(portalFor(session.account)) : '/'
 
   useEffect(() => {
-    document.title = (titles.get(pathname.replace(/\/$/, '') || '/') ?? 'Page unavailable') + ' · PDMS'
+    document.title = (titles.get(pathname.replace(/\/$/, '') || '/') ?? 'Page unavailable') + ' · PlaceFlow'
   }, [pathname])
 
   useEffect(() => {

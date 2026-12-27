@@ -4,6 +4,7 @@ import { afterEach, expect, test } from 'vitest'
 import { api } from '@/api/client'
 import { endSession, useSession } from '@/stores/session'
 import AdminDashboard from './AdminDashboard'
+import { MemoryRouter } from 'react-router'
 
 const original = api.defaults.adapter
 const dashboard = {
@@ -31,7 +32,9 @@ function show(failOnce = '') {
       throw new Error('Unavailable')
     }
     const empty = config.params.batchYear && config.params.branchCode
-    const data = path.endsWith('branches') ? (empty ? [] : [branch])
+    const data = path === '/audit-logs' ? { page: 0, size: 4, totalElements: 1, content: [
+      { id: 1, action: 'DRIVE_CREATED', entityType: 'DRIVE', entityId: 42, createdAt: '2026-04-01T10:00:00Z' }] }
+      : path.endsWith('branches') ? (empty ? [] : [branch])
       : path.endsWith('trends') ? [{ batchYear: 2027 }]
       : path.endsWith('funnel') ? (empty ? { ...funnel, applications: 0 } : funnel)
       : empty ? { ...dashboard,
@@ -40,7 +43,7 @@ function show(failOnce = '') {
         packages: { acceptedStipends: 0, averageCtcLpa: null }, upcomingDeadlines: [] } : dashboard
     return { data, config, status: 200, statusText: 'OK', headers: {} }
   }
-  render(<QueryClientProvider client={client}><AdminDashboard /></QueryClientProvider>)
+  render(<MemoryRouter><QueryClientProvider client={client}><AdminDashboard /></QueryClientProvider></MemoryRouter>)
   return requests
 }
 
@@ -60,7 +63,8 @@ test('uses authenticated summary, distinct offers, deadlines and application cou
   expect(screen.getByText('Campus Labs')).toBeTruthy()
   expect(screen.getByText('₹14 LPA')).toBeTruthy()
   expect(await screen.findByText('21')).toBeTruthy()
-  expect(requests).toHaveLength(4)
+  expect(await screen.findByText('drive created · DRIVE #42')).toBeTruthy()
+  expect(requests).toHaveLength(5)
   expect(requests.every(r => r.authorized)).toBe(true)
   expect(screen.getByText('1 / 4')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Rate' }))
@@ -88,7 +92,7 @@ test('filters all panels, preserves zero versus missing values and reuses fresh 
   expect(screen.getByText('20%')).toBeTruthy()
   expect(requests).toHaveLength(before)
   fireEvent.click(screen.getByLabelText('Refresh dashboard'))
-  await waitFor(() => expect(requests.length).toBe(before + 4))
+  await waitFor(() => expect(requests.length).toBe(before + 5))
 })
 
 test('retry recovers a failed funnel without hiding the overview', async () => {

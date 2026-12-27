@@ -21,7 +21,10 @@ function Timeline({ id, close }: { id: string; close: () => void }) {
   return <Dialog title={'Rounds · Application #' + id} onDismiss={close}>
     <Results query={query}>{items => <div className="grid gap-4 text-sm">
       {!items.length && <p>No rounds have started for this application.</p>}
-      {items.map(({ round, result }) => <article className="grid gap-2 break-words rounded-xl border p-4" key={round.id}>
+      <ol aria-label="Round timeline" className="ml-2 grid gap-4 border-l pl-5">
+      {[...items].sort((a,b) => a.round.seqNo - b.round.seqNo).map(({ round, result }) => <li key={round.id} className="relative">
+        <span className="timeline-dot" />
+        <article className="grid gap-2 break-words rounded-xl border bg-muted p-4">
         <h3 className="font-semibold">{round.seqNo}. {round.name}</h3>
         {round.scheduledAt && <p>{time(round.scheduledAt)}</p>}
         <p>{round.venue}</p>
@@ -29,7 +32,8 @@ function Timeline({ id, close }: { id: string; close: () => void }) {
         <div>{round.status === 'COMPLETED' && result
           ? <Badge tone={result === 'PASSED' ? 'success' : 'danger'}>{result}</Badge>
           : <Badge tone="info">Awaiting publication</Badge>}</div>
-      </article>)}
+      </article></li>)}
+      </ol>
     </div>}</Results>
   </Dialog>
 }

@@ -47,7 +47,7 @@ function Path() {
 test('browser title identifies the current portal without including search parameters', async () => {
   visit('/admin/students?search=private', 'TPO_ADMIN')
   await screen.findByRole('heading', { name: 'Students' })
-  expect(document.title).toBe('Students · Placement office · PDMS')
+  expect(document.title).toBe('Students · Placement office · PlaceFlow')
 })
 
 function visit(path: string, role?: Account['role'], profileConfigured = true) {

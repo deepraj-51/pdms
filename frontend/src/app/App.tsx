@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { Bell, Blocks, GraduationCap, MousePointer2, Palette, RotateCcw, TextCursorInput, Trash2 } from 'lucide-react'
+import { Bell, Blocks, MousePointer2, Palette, RotateCcw, TextCursorInput, Trash2 } from 'lucide-react'
+import { Brand, ThemePicker } from '@/components/ui/appearance'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -17,8 +18,8 @@ export function App() {
     <>
     <header className="border-b bg-card">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-4 sm:px-8">
-        <span className="rounded-xl bg-primary p-2 text-white"><GraduationCap size={24} /></span>
-        <strong className="text-xl tracking-tight" title="Placement Drive Management System">PDMS</strong>
+        <Brand />
+        <ThemePicker />
         <span className="hidden border-l pl-4 text-sm font-medium text-muted-foreground sm:inline">Design system</span>
         <span className="ml-auto"><Badge tone="info">Local preview</Badge></span>
       </div>

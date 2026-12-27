@@ -4,11 +4,28 @@ import { Pagination } from '@/components/shared/Pagination'
 import { Toast } from '@/components/ui/toast'
 import { Table } from '@/components/ui/table'
 import { PageBoundary } from '@/layouts/PageBoundary'
+import { DirectoryTable } from '@/components/shared/directory'
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
+})
+
+test('directory settings preserve identity and actions while hiding optional fields', () => {
+  render(<DirectoryTable caption="Members" columns={['Name','Role','Actions']}
+    result={{ page: 0, size: 10, totalElements: 1, content: ['Member'] }} page={vi.fn()}
+    row={name => <tr key={name}><td>{name}</td><td>Student</td><td>View</td></tr>} />)
+  const table = screen.getByRole('table')
+  expect(screen.queryByLabelText('Show Name')).toBeNull()
+  expect(screen.queryByLabelText('Show Actions')).toBeNull()
+  fireEvent.click(screen.getByLabelText('Show Role'))
+  fireEvent.click(screen.getByLabelText('Compact rows'))
+  expect(table.dataset.hidden).toBe('2')
+  expect(table.dataset.density).toBe('compact')
+  fireEvent.click(screen.getByText('Restore defaults'))
+  expect(table.dataset.hidden).toBe('')
+  expect(table.dataset.density).toBe('comfortable')
 })
 
 test('first and last use zero-based indices even with a partial final page', () => {

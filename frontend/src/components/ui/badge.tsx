@@ -10,7 +10,7 @@ const tones = {
 
 export function Badge({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tones[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-current/15 ring-inset ${tones[tone]}`}>
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {children}
     </span>

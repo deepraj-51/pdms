@@ -46,8 +46,14 @@ function Detail({ id, close, done }: DetailProps) {
   return <Dialog title={'Application #' + id} onDismiss={() => { if (!action.isPending) close() }}>
     <Results query={query}>{a => <div className="grid gap-4 text-sm">
       <strong className="break-words">{a.companyName} · {a.jobRole}</strong>
-      <Facts fields={{ Status: labels[a.status], CTC: lpa(a.ctcLpa), Applied: time(a.appliedAt),
-        ...(a.withdrawnAt && { Withdrawn: time(a.withdrawnAt) }) }} />
+      <Facts fields={{ CTC: lpa(a.ctcLpa) }} />
+      <ol aria-label="Application progress" className="ml-2 grid gap-5 border-l pl-5">
+        <li className="relative"><span className="timeline-dot" />Submitted
+          <div className="text-xs text-muted-foreground">{time(a.appliedAt)}</div></li>
+        <li className="relative font-semibold text-primary"><span className="timeline-dot" />
+          <span className="block text-xs font-normal text-muted-foreground">Current status</span>{labels[a.status]}
+          {a.withdrawnAt && <div className="text-xs text-muted-foreground">{time(a.withdrawnAt)}</div>}</li>
+      </ol>
       <Link className="font-semibold text-primary" to={'/student/rounds?id=' + id}>View selection rounds →</Link>
       {a.status === 'WITHDRAWN' && <Link className="font-semibold text-primary" to={'/student/drives?id=' + a.driveId}>Check eligibility to reapply →</Link>}
       {a.status === 'APPLIED' && <Withdrawal item={a} busy={action.isPending} submit={() => action.mutate(async () => {

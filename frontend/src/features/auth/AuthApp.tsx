@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 import { useState } from 'react'
-import { GraduationCap, LogOut, ShieldCheck } from 'lucide-react'
+import { LogOut, ShieldCheck } from 'lucide-react'
+import { Brand, ThemePicker } from '@/components/ui/appearance'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { endSession, useSession, type Account } from '@/stores/session'
@@ -60,21 +61,18 @@ export function AuthPage({ mode, token }: { mode: Mode; token: string }) {
     go(next === 'login' ? '/' : '/' + next + '-password', { replace: true })
   }
   return (
-    <main className="grid min-h-dvh bg-card max-lg:grid-rows-[auto_1fr] lg:grid-cols-[46%_1fr]">
-      <aside className="relative isolate flex flex-col overflow-hidden bg-linear-to-b from-[#171b51] via-[#3f409e] to-[#a59ae9] p-6 text-white lg:min-h-[720px] lg:p-[5vw]">
-        <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-white/15 p-2"><GraduationCap size={28} /></span>
-          <span className="text-2xl font-bold tracking-tight">PDMS</span>
-          <span className="border-l border-white/35 pl-3 text-sm font-medium">Placement portal</span>
-        </div>
-        <div className="relative z-10 mt-[clamp(50px,11vh,140px)] hidden max-w-md lg:block">
-          <p className="text-xs font-semibold uppercase tracking-[.22em] text-indigo-200">Campus recruitment</p>
-          <p className="mt-5 text-[clamp(36px,3.65vw,64px)] font-bold leading-[1.1] tracking-tight">Placement Drive<br />Management<br />System</p>
+    <main className="relative grid min-h-dvh bg-card max-lg:grid-rows-[auto_1fr] lg:grid-cols-2 lg:p-4">
+      <div className="absolute top-6 right-6 z-10"><ThemePicker /></div>
+      <aside className="campus relative isolate flex flex-col overflow-hidden p-6 text-white lg:min-h-[max(720px,52vw)] lg:rounded-[28px] lg:p-[4vw]">
+        <Brand />
+        <div className="relative z-10 mt-[clamp(50px,10vh,140px)] hidden lg:block">
+          <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[.2em] text-teal-200"><span className="h-px w-8 bg-current" />Campus recruitment</p>
+          <p className="mt-5 text-[clamp(40px,4.25vw,80px)] font-semibold leading-[1.06] tracking-[-.055em]">Where talent<br />meets <span className="text-teal-200">opportunity.</span></p>
         </div>
         <div className="hidden lg:block"><Campus /></div>
       </aside>
       <section aria-label="Account access" className="flex items-center justify-center px-6 py-10 max-lg:self-start lg:py-16">
-        <div className="w-full max-w-sm">
+        <div className="auth-panel w-full max-w-sm">
           {notice && <p role="status" className="mb-5 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">{notice}</p>}
           <AuthForm key={mode} mode={mode} token={token} navigate={navigate} />
           <p className="mt-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">

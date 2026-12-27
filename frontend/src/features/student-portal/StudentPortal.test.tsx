@@ -80,6 +80,16 @@ test('shows the read-only student profile with verification status', async () =>
   screen.getByText('R1')
   expect(screen.queryByRole('textbox')).toBeNull()
 })
+test('cards and list show the same opportunity without starting an application', async () => {
+  const writes = mount(<Drives />)
+  await screen.findByRole('article')
+  await click('List')
+  expect(screen.getByRole('table', { name: 'Drives' })).toBeTruthy()
+  await click('Cards')
+  expect(screen.getByRole('article')).toBeTruthy()
+  expect(writes).toHaveLength(0)
+})
+
 test('submits an application only after confirmation', async () => {
   const writes = mount(<Drives />)
   await click('Review drive')

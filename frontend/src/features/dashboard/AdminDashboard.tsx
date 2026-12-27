@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { z } from 'zod'
+import { pageOf, useDirectoryQuery } from '@/components/shared/directory'
 import { BriefcaseBusiness, CalendarDays, CircleCheckBig, FileCheck2, RefreshCw, UsersRound } from 'lucide-react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { errorMessage } from '@/api/client'
@@ -30,13 +33,13 @@ function Metrics({ data }: { data: Summary }) {
       note: number(offers.accepted) + ' accepted · ' + number(offers.pending) + ' pending' },
   ]
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="metrics grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map(({ label, icon: Icon, color, value, note }) =>
-        <Card key={label} className="p-5">
+        <Card key={label} className="p-5 transition-colors hover:border-ring/50">
           <h2 className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
             {label}<span className={`rounded-xl p-2 ${color}`}><Icon size={19} /></span>
           </h2>
-          <p className="text-3xl font-bold tracking-tight tabular-nums">{value}</p>
+          <p className="mt-1 text-4xl font-semibold tracking-tighter tabular-nums">{value}</p>
           <p className="mt-2 text-xs text-muted-foreground">{note}</p>
         </Card>)}
     </div>
@@ -58,7 +61,7 @@ function Applications({ data }: { data: Funnel }) {
             <li key={label} className="flex items-center gap-3 text-sm">
               <span className="w-24 text-muted-foreground">{label}</span>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-primary" style={{ width: count / data.applications * 100 + '%' }} />
+                <div className="chart-bar h-full rounded-full bg-linear-to-r from-indigo-500 to-teal-500" style={{ width: count / data.applications * 100 + '%' }} />
               </div>
               <strong className="min-w-8 text-right tabular-nums">{number(count)}</strong>
             </li>)}
@@ -110,15 +113,30 @@ function Compensation({ data }: { data: Summary['packages'] }) {
   )
 }
 
+const events = pageOf(z.object({
+  id: z.number(), action: z.string(), entityType: z.string(), entityId: z.number(), createdAt: z.string(),
+}))
+
 export default function AdminDashboard() {
+  const activity = useDirectoryQuery('/audit-logs', events, { size: 4, page: 0, direction: 'desc' })
   const [scope, setScope] = useState<Scope>({})
   const { overview, progression, years, options, breakdown, refreshing, refresh } = useDashboard(scope)
   const filtered = !!(scope.batchYear || scope.branchCode)
   return (
     <div className="space-y-5">
+      <section className="portal-banner flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-6">
+        <div>
+          <p className="mb-2 text-[11px] font-bold tracking-[.2em] text-teal-200 uppercase">Placement office</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Placement dashboard</h1>
+        </div>
+        <nav aria-label="Quick actions" className="flex flex-wrap gap-2 text-sm font-medium">
+          <Link className="rounded-lg border border-white/30 bg-white/10 px-4 py-2.5 hover:bg-white/20" to="/admin/drives">Manage drives</Link>
+          <Link className="rounded-lg bg-white px-4 py-2.5 text-[#312e81] hover:bg-slate-200" to="/admin/reports">View reports →</Link>
+        </nav>
+      </section>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Placement dashboard</h1>
+          <h2 className="font-semibold">Placement overview</h2>
           <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
             {refreshing ? 'Updating…' : overview.isSuccess ? 'Overview updated ' + new Date(overview.dataUpdatedAt).toLocaleTimeString() : 'Overview unavailable'}
           </p>
@@ -135,7 +153,7 @@ export default function AdminDashboard() {
             {options.data?.map(row => <option key={row.branchCode} value={row.branchCode} title={row.branchName}>{row.branchCode}</option>)}
           </Select></div>
           {filtered && <Button variant="ghost" onClick={() => setScope({})}>Clear filters</Button>}
-          <Button aria-label="Refresh dashboard" title="Refresh dashboard" disabled={refreshing} onClick={refresh}>
+          <Button aria-label="Refresh dashboard" title="Refresh dashboard" disabled={refreshing || activity.isFetching} onClick={() => { refresh(); void activity.refetch() }}>
             <RefreshCw className={refreshing ? 'motion-safe:animate-spin' : ''} size={16} />Refresh
           </Button>
         </div>
@@ -152,6 +170,21 @@ export default function AdminDashboard() {
         {overview.isSuccess && <Deadlines data={overview.data} />}
       </div>
       {overview.isSuccess && <Compensation data={overview.data.packages} />}
+      <Panel query={activity}>{data => <Card className="p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Recent campus activity</h2>
+          <Link className="text-sm font-semibold text-primary" to="/admin/audit-logs">All audit logs →</Link>
+        </div>
+        <p className="mb-4 text-xs text-muted-foreground">Across all batches and branches</p>
+        {!data.content.length && <EmptyState message="No activity recorded yet" />}
+        <ol className="ml-1 border-l">
+          {data.content.map(event => <li key={event.id} className="relative flex flex-wrap items-center justify-between gap-2 py-2 pl-5 text-sm">
+            <span className="absolute -left-1 size-2 rounded-full bg-primary ring-4 ring-secondary" />
+            <span className="font-medium capitalize">{event.action.toLowerCase().replaceAll('_', ' ')} · {event.entityType} #{event.entityId}</span>
+            <time className="text-xs text-muted-foreground" dateTime={event.createdAt}>{date.format(new Date(event.createdAt))}</time>
+          </li>)}
+        </ol>
+      </Card>}</Panel>
     </div>
   )
 }

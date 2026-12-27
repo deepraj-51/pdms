@@ -4,11 +4,11 @@ import { cva } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
 
 const variants = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
+  primary: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
   secondary: 'bg-secondary text-secondary-foreground hover:bg-indigo-100',
   outline: 'border border-input bg-card hover:bg-muted',
   ghost: 'hover:bg-muted text-muted-foreground',
-  destructive: 'bg-destructive text-white hover:bg-destructive/90',
+  destructive: 'bg-[#be2340] text-white hover:bg-[#a41c38]',
 }
 
 const buttonStyles = cva(

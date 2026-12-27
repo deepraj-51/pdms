@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import axios from 'axios'
 import { z } from 'zod'
-import { RefreshCw, Search } from 'lucide-react'
+import { RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import { api, errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/field'
@@ -46,7 +46,7 @@ export function FilterBar({ placeholder, sort, apply, refresh, fetching, childre
   refresh: () => void; fetching: boolean; children?: ReactNode; maxSearch?: number; onClear?: () => void
 }) {
   return (
-    <form className="flex flex-wrap items-center gap-3 border-b p-4 [&_select]:w-auto [&_select]:max-w-full"
+    <form className="directory-filters flex flex-wrap items-center gap-2.5 border-b p-4 [&_select]:w-auto [&_select]:max-w-full"
       onSubmit={event => {
         event.preventDefault()
         const next: Filters = { page: 0 }
@@ -93,11 +93,31 @@ export function DirectoryTable<T>({ caption, columns, result, page, row }: {
   result: { content: T[]; page: number; size: number; totalElements: number }
   page: (index: number) => void; row: (item: T) => ReactNode
 }) {
+  const [hidden, setHidden] = useState<string[]>([])
+  const [compact, setCompact] = useState(false)
   if (!result.content.length) return result.page === 0
     ? <EmptyState message={`No matching ${caption.toLowerCase()}`} />
     : <div className="p-6"><Button onClick={() => page(0)}>Return to first page</Button></div>
   return <>
-    <Table caption={caption}>
+    <details className="border-b px-4 py-2 text-xs text-muted-foreground">
+      <summary className="flex w-fit cursor-pointer items-center gap-2 rounded-md py-1 font-medium hover:text-primary">
+        <SlidersHorizontal size={14} />Table view{hidden.length > 0 && ' · ' + hidden.length + ' hidden'}
+      </summary>
+      <div className="flex flex-wrap items-center gap-4 py-2">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={compact}
+          onChange={event => setCompact(event.target.checked)} />Compact rows</label>
+        <fieldset className="flex flex-wrap gap-3">
+          <legend className="sr-only">Visible columns</legend>
+          {columns.slice(1, -1).map(name => <label key={name} className="flex items-center gap-1.5">
+            <input type="checkbox" checked={!hidden.includes(name)}
+              onChange={event => setHidden(event.target.checked ? hidden.filter(v => v !== name) : [...hidden, name])} />Show {name}
+          </label>)}
+        </fieldset>
+        <Button compact variant="ghost" onClick={() => { setHidden([]); setCompact(false) }}>Restore defaults</Button>
+      </div>
+    </details>
+    <Table caption={caption} data-density={compact ? 'compact' : 'comfortable'}
+      data-hidden={hidden.map(name => columns.indexOf(name) + 1).join(' ')}>
       <thead className="bg-muted text-xs text-muted-foreground">
         <tr>{columns.map(c => <th key={c} scope="col" className="last:text-right">{c}</th>)}</tr>
       </thead>

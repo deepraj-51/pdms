@@ -12,8 +12,12 @@ export function LoadingState({ label }: { label: string }) {
 
 export function EmptyState({ message }: { message: string }) {
   return (
-    <div role="status" className="grid justify-items-center gap-3 p-12 text-muted-foreground">
-      <Inbox size={32} />{message}
+    <div role="status" className="grid justify-items-center gap-5 px-5 py-12 text-center text-sm font-medium text-muted-foreground">
+      <span aria-hidden className="relative rounded-2xl bg-secondary p-4 text-secondary-foreground ring-8 ring-secondary/40">
+        <Inbox size={28} strokeWidth={1.6} />
+        <span className="absolute top-2 right-2 size-2 rounded-full bg-teal-500" />
+      </span>
+      {message}
     </div>
   )
 }

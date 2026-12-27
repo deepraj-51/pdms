@@ -221,3 +221,14 @@ Run `npm.cmd test -- --maxWorkers=1` and `npm.cmd run build` from frontend. From
 4. Hover over a success notification or focus its dismiss button. It should stay visible until both hover and focus leave, then disappear after five seconds.
 5. To check a safe read failure, block the users API in browser developer tools and refresh the Accounts list. Unblock it and choose Retry. Avoid blocking write requests.
 6. Repeat navigation and table checks as a student and recruiter. Check text at 200% zoom and with reduced motion enabled.
+
+## Phase 16.5 — PlaceFlow
+
+PlaceFlow is the portal's display name. API paths, email delivery, authorization and the in-memory session model are unchanged. The theme picker stores only a presentation preference in `placeflow.theme`. System mode follows the device setting. Typography uses available local fonts and makes no external requests.
+
+1. Check the logo, favicon and split sign-in screen. Try Light, Dark and System using the icon near the top right. Reload before signing in to confirm the choice persists. On mobile the illustration is hidden.
+2. Sign in as an administrator. Open Manage drives and View reports from the dashboard, then return. Filter by batch and branch. The overview and breakdown should update while Recent campus activity continues to cover all users. Compare the latest events with Audit logs.
+3. Open Accounts or Students and expand Table view. Hide a column, toggle Compact rows, scroll vertically and restore defaults. The first and last columns remain accessible. These choices apply to the current mounted table only. Search for an unmatched value to see the empty state.
+4. As a student, compare the same placement drive in Cards and List. Review an eligible and an ineligible drive. Reviewing a drive does not submit an application. Open My applications → Details → View selection rounds and compare the timeline with published results.
+5. As a recruiter, check the dashboard, assigned drives, applicants, rounds and offers. Confirm that only assigned records are shown. Repeat at 360px width and with reduced motion enabled.
+6. Use Tab, Enter and Escape to check theme selection, navigation and dialogs. Check that focus remains visible and status badges are readable in both themes.
