@@ -5,7 +5,7 @@ import { api } from '@/api/client'
 const count = z.number().int().nonnegative()
 const percent = z.number().min(0).max(100)
 const money = z.number().nonnegative().nullish()
-const summary = z.object({
+export const summary = z.object({
   students: z.object({
     total: count, verified: count, unverified: count, placed: count, unplaced: count,
     placementPercentage: percent,
@@ -22,11 +22,11 @@ const summary = z.object({
     driveId: count, companyName: z.string(), jobRole: z.string(), deadline: z.iso.datetime({ offset: true }),
   })),
 })
-const funnel = z.object({
+export const funnel = z.object({
   applications: count, participated: count, shortlisted: count, selected: count,
   offers: count, accepted: count,
 })
-const branches = z.array(z.object({
+export const branches = z.array(z.object({
   branchCode: z.string(), branchName: z.string(), students: count, placed: count,
   unplaced: count, placementPercentage: percent,
 }))

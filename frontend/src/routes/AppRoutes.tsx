@@ -39,6 +39,7 @@ const adminPages: Record<string, React.ComponentType | undefined> = {
   applications: lazy(() => import('@/features/applications/Applications')),
   rounds: lazy(() => import('@/features/rounds/Rounds')),
   offers: lazy(() => import('@/features/offers/Offers')),
+  reports: lazy(() => import('@/features/reports/Reports')),
 }
 
 function RequireSession() {

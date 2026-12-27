@@ -16,6 +16,11 @@ vi.mock('@/features/student-portal/Offers', () => ({ default: () => <h1>My offer
 vi.mock('@/features/recruiter-portal/Dashboard', () => ({ default: () => <h1>Recruiter portal</h1> }))
 vi.mock('@/features/recruiter-portal/Company', () => ({ default: () => <h1>My company</h1> }))
 
+test.each(['STUDENT', 'COMPANY_RECRUITER'] as const)('%s cannot access placement reports', role => {
+  visit('/admin/reports', role)
+  expect(screen.getByTestId('path').textContent).toBe('/unauthorized')
+})
+
 test.each(['TPO_ADMIN', 'STUDENT'] as const)('%s cannot access the recruiter results workspace', role => {
   visit('/recruiter/rounds?driveId=8', role)
   expect(screen.getByTestId('path').textContent).toBe('/unauthorized')

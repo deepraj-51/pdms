@@ -189,3 +189,14 @@ Use a recruiter with an active account and an assigned test drive. In the admini
 6. Confirm recruiters cannot schedule, start or publish rounds even when all results are recorded. If an administrator publishes a test round, refresh and confirm the published results are read-only.
 7. Open Offers for an assigned drive. Check totals, package, deadline and response status. Try search, status filtering and sorting. Issuance, deadline changes and student decisions must be unavailable.
 8. Sign in as a second recruiter without that assignment. Check the drive is absent from the selector. An account with no assignments should see an empty state. Test the navigation at 390px. Reloading clears the in-memory session, so a login screen alone does not demonstrate assignment enforcement.
+
+## Phase 14 — Administrator reports and analytics
+
+1. Sign in as a placement administrator and open Reports. Under Branches, compare placed and unplaced counts with the dashboard using the same batch and branch. The rate is placed students divided by total students. An accepted offer with CTC counts as a placement. The highest accepted CTC counts once per student.
+2. Select a batch and branch. Switch between Students and Rate in the branch chart. Check that the same filters remain selected across reports. Clear filters for a multi-year comparison under Batch trends.
+3. Under Monthly, change the metric and compare the bars with the table. Months follow Indian Standard Time. Repeat applications can appear as separate submissions, so monthly activity can exceed the number of distinct applications.
+4. Compare Companies and Drives. Selection rate uses applications as the denominator. Acceptance rate uses issued offers. Distinct hires and accepted offers can differ. The company report shows the highest offered CTC.
+5. Review Funnel counts and conversion rates. A single-round drive may select applicants without an intermediate shortlist. Under Packages, compare highest, average, median and lowest accepted CTC with the distribution. Stipends are monthly rupee amounts. A dash indicates missing data.
+6. Under Students, switch between Placed and Unplaced. Search by name or roll number, sort, change page size and navigate to another page. Apply the search before exporting. Changing batch, branch or placement group resets the roster search and page.
+7. Export Branches, Companies, Drives, Packages, Placed and Unplaced. Check that each CSV reflects the applied filters, including all matching student pages. Packages exports the distribution. Downloads are audited. Keep student CSVs private.
+8. Check narrow-screen navigation at 390px. Wide tables should scroll within the card. Confirm the Reports menu is absent for student and recruiter accounts.
