@@ -74,11 +74,24 @@ function AccountPage({ change = false }: { change?: boolean }) {
 type Entry = { mode: Mode; token: string }
 const publicPaths = { login: '/', setup: '/setup-password', reset: '/reset-password', forgot: '/forgot-password' } as const
 
+const titles = new Map<string, string>([
+  ['/', 'Sign in'], ['/setup-password', 'Set password'], ['/reset-password', 'Reset password'],
+  ['/forgot-password', 'Forgot password'], ['/account', 'My account'],
+  ['/change-password', 'Change password'], ['/unauthorized', 'Access denied'],
+])
+for (const portal of Object.values(portals)) {
+  for (const page of portal.pages) titles.set(portal.base + '/' + page.path, page.title + ' · ' + portal.name)
+}
+
 export function AppRoutes({ initial }: { initial: Entry }) {
   const session = useSession(state => state.session)
   const { pathname } = useLocation()
   const [code, setCode] = useState(initial.token)
   const destination = session ? home(portalFor(session.account)) : '/'
+
+  useEffect(() => {
+    document.title = (titles.get(pathname.replace(/\/$/, '') || '/') ?? 'Page unavailable') + ' · PDMS'
+  }, [pathname])
 
   useEffect(() => {
     if (initial.mode === 'change' || pathname !== publicPaths[initial.mode]) setCode('')

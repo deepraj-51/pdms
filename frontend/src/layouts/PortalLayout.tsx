@@ -6,6 +6,7 @@ import { roles } from '@/features/auth/AuthApp'
 import { endSession, type Account } from '@/stores/session'
 import { home, type Portal } from '@/routes/portals'
 import { cn } from '@/utils/cn'
+import { PageBoundary } from './PageBoundary'
 
 function Navigation({ portal, compact = false, close }: {
   portal: Portal; compact?: boolean; close?: () => void
@@ -126,8 +127,8 @@ export function PortalLayout({ account, portal }: { account: Account; portal: Po
           <Link to={home(portal)} className="text-sm font-semibold sm:text-base">{portal?.name ?? 'PDMS'}</Link>
           <ProfileMenu key={pathname} account={account} />
         </header>
-        <main id="content" ref={main} tabIndex={-1} className="mx-auto max-w-7xl p-5 outline-none sm:p-8">
-          <Outlet />
+        <main id="content" ref={main} tabIndex={-1} className="mx-auto max-w-7xl p-3 outline-none sm:p-8">
+          <PageBoundary key={pathname}><Outlet /></PageBoundary>
         </main>
       </div>
     </div>

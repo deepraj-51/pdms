@@ -210,3 +210,14 @@ Use a recruiter with an active account and an assigned test drive. In the admini
 5. In Audit logs, filter by ACCOUNT DEACTIVATED and ACCOUNT ACTIVATED separately. Open each event. Verify the administrator is the actor and the test account ID is the entity ID. The account history link filters actions performed by that account.
 6. Try an entity ID without a type and reversed dates. Correct the filters, compare both time orders and reset. Dates include both endpoints in IST. Inspect an academic update for previous and updated values. Check that passwords and codes never appear.
 7. In each signed-in student and recruiter session, navigate directly to /admin/accounts and /admin/audit-logs using in-app navigation or browser history where possible. Expect access denied. A full reload may require signing in again because sessions are kept in memory.
+
+## Phase 16 — Testing and UI polish
+
+Run `npm.cmd test -- --maxWorkers=1` and `npm.cmd run build` from frontend. From the repository root run `.\mvnw.cmd "-Duser.timezone=Asia/Kolkata" test`.
+
+1. Sign in as an administrator. Switch between Students and Accounts. Check the tab title and use Tab to navigate. Focus should remain visible below the header. Press Escape in a dialog to return to its opener.
+2. On a list with at least three pages, jump to the last page, check its record range, then return to the first. Filter for an unmatched value and reset.
+3. At 360px width, check the navigation drawer and use More columns to reach the last table action. Scroll back, widen the window and collapse the sidebar. The arrows should disappear when all columns fit.
+4. Hover over a success notification or focus its dismiss button. It should stay visible until both hover and focus leave, then disappear after five seconds.
+5. To check a safe read failure, block the users API in browser developer tools and refresh the Accounts list. Unblock it and choose Retry. Avoid blocking write requests.
+6. Repeat navigation and table checks as a student and recruiter. Check text at 200% zoom and with reduced motion enabled.

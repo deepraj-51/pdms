@@ -51,4 +51,13 @@
   :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
   button:enabled, select:enabled { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+  #content :focus { scroll-margin-top: 6rem; }
+  aside :focus-visible, [aria-label="Main navigation"] :focus-visible { outline-color: white; }
+  [role="dialog"], [role="alert"], [role="status"], h1 { overflow-wrap: anywhere; }
+  @media (max-width: 639px) {
+    input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 1rem !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  }
 }

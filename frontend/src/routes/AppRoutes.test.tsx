@@ -44,6 +44,12 @@ function Path() {
   return <output data-testid="path">{useLocation().pathname}</output>
 }
 
+test('browser title identifies the current portal without including search parameters', async () => {
+  visit('/admin/students?search=private', 'TPO_ADMIN')
+  await screen.findByRole('heading', { name: 'Students' })
+  expect(document.title).toBe('Students · Placement office · PDMS')
+})
+
 function visit(path: string, role?: Account['role'], profileConfigured = true) {
   if (role) useSession.setState({ session: {
     account: { id: 1, email: 'user@example.invalid', role, active: true, profileConfigured },
