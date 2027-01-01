@@ -1,0 +1,51 @@
+name: PlaceFlow verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # Keep hosted automation limited to public repositories.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Provision isolated PostgreSQL and test the backend
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          docker run -d --name pdms-postgres -p 127.0.0.1:5433:5432 -e POSTGRES_PASSWORD -e POSTGRES_USER=postgres postgres:17
+          for i in {1..60}; do
+            docker exec pdms-postgres pg_isready -h 127.0.0.1 -U postgres && break
+            sleep 2
+          done
+          pwsh -File scripts/setup-test-db.ps1
+          sh mvnw -B -ntp -Duser.timezone=Asia/Kolkata test
+      - name: Verify frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test -- --maxWorkers=1
+          npm run build
+      - name: Build local images and verify HTTPS
+        run: |
+          pwsh -File scripts/placeflow.ps1 up
+          pwsh -File scripts/placeflow.ps1 verify
