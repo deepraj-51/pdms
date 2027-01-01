@@ -1,4 +1,33 @@
-# Backend architecture
+# PlaceFlow architecture
+
+## From a drive card to an application
+
+The browser runs the React client. In the local Docker demo, Nginx serves the compiled app and forwards requests under `/api/` to Spring Boot. The API and database communicate over the Compose network. Only Nginx publishes a port on the host.
+
+```mermaid
+sequenceDiagram
+  actor Student
+  participant UI as Student portal
+  participant API as Spring Boot
+  participant DB as PostgreSQL
+  Student->>UI: Review a drive
+  UI->>API: GET /students/me/drives/{id}/eligibility
+  API->>DB: Read academic record, drive rules and offer history
+  API-->>UI: Eligibility decision and reasons
+  Student->>UI: Confirm application
+  UI->>API: POST /drives/{id}/applications
+  API->>DB: Check current eligibility and application state
+  alt Submission allowed
+    API->>DB: Commit application, audit record and notification
+    API-->>UI: Application recorded
+  else Eligibility or state changed
+    API-->>UI: Rejection or conflict
+  end
+```
+
+The paths above are relative to `/api/v1`. Eligibility can change between review and submission. The database also enforces uniqueness for each student and drive pair. See the [eligibility tests](../src/test/java/com/pdms/eligibility/domain/EligibilityEngineTest.java) for boundary cases.
+
+## Backend modules
 
 One Spring Boot application owns a PostgreSQL schema. Packages under com.pdms group controllers, DTOs, services and repositories by business responsibility. Spring MVC binds requests and validates DTOs. Method security checks roles. Services enforce ownership, assignment and lifecycle rules inside transactions. JPA handles entity changes and JDBC supports reporting and targeted SQL. Controllers return DTOs with open-in-view disabled.
 
@@ -9,8 +38,8 @@ flowchart LR
   Controller --> Service[Transactional business rules]
   Service --> Repository[JPA and JDBC]
   Repository --> DB[(PostgreSQL)]
-  DB --> Worker[Notification worker]
-  Worker --> SMTP
+  Worker[Notification worker] -->|Poll pending notifications| DB
+  Worker -.->|When enabled| SMTP
 ```
 
 ## Data model
@@ -38,6 +67,7 @@ erDiagram
   round_candidates ||--o| round_results : receives
   applications ||--o| offers : yields
   users ||--o{ notifications : receives
+  drives o|--o{ notifications : concerns
   users o|--o{ audit_logs : acts
 ```
 

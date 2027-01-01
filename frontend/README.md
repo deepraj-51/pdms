@@ -1,4 +1,6 @@
-# PDMS frontend
+# PlaceFlow frontend
+
+For a populated demo, use the [Docker launcher](../docs/LOCAL_DEPLOYMENT.md). The commands below start the Vite development server.
 
 Run from this folder with Node 22.12+ on the 22.x line or Node 24+. Use npm 11 if npm 10.9 fails while resolving dependencies. The lockfile pins the installed package tree.
 

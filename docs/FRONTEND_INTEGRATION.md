@@ -1,5 +1,7 @@
 # React integration contract
 
+The [full Docker demo](LOCAL_DEPLOYMENT.md) serves both React and the API on `https://localhost:8443`. Its API prefix is `/api/v1`. The HTTP ports and cross-origin instructions below apply to separate development servers.
+
 Use http://localhost:8080/api/v1 locally and http://127.0.0.1:8081/api/v1 for the separate demo. Configure the client through a public base URL only. The allowed local browser origin is http://localhost:5173. The local [OpenAPI document](http://localhost:8080/v3/api-docs) defines request fields, enums, status codes and paths. The paths below are relative to /api/v1.
 
 ## Session and routing
